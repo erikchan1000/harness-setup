@@ -443,12 +443,26 @@ duplicated test runs. Five rules, all cheap:
    ONLY the test files it created or edited, plus nothing else. Forbidden
    inside a subagent: a package's whole suite or a test directory, DB /
    integration tiers, starting containers, builds, bundle checks, the
-   visual harness, and package-wide typechecks. Put this rule verbatim in
-   every subagent prompt; agents otherwise "helpfully" run everything.
+   visual harness, and **any typecheck or lint at all — `tsc`, `tsc
+   --noEmit`, `eslint`, `flutter analyze`, `mypy`, a "quick tsc on the
+   touched files" — even scoped to one file**. (Learned 2026-10-27, a
+   36-finding web run: ~10 parallel runners each let their impl and test
+   children run `tsc --noEmit`; a web+backend project typecheck costs
+   several GB of RAM per process, so a dozen concurrent ones exhausted the
+   laptop's memory and most were killed at the tool timeout without ever
+   printing a result — pure cost, zero signal.) The one exception is a
+   build step another package needs in order to import the change (e.g.
+   rebuilding a shared workspace's `dist` after editing it). Put this rule
+   verbatim in every subagent prompt AND in the impl-prompt Constraints;
+   agents otherwise "helpfully" run everything, and an agent definition
+   that says "lint after each edit" overrides a prompt that doesn't
+   mention it.
    The orchestrator's ladder:
-   - **Between waves:** typecheck + lint once, plus the wave's new test
-     files — no full suites. Later waves build on earlier ones, so the
-     types must be green, but nothing more is needed to keep going.
+   - **Between waves:** nothing by default. Run typecheck + lint once
+     between waves only when a later wave's prompts depend on types an
+     earlier wave introduced; otherwise defer it to the end.
+   - **Once all subagents and tasks are finished:** typecheck + lint once
+     per package, serially, before the suites.
    - **Once all subagents and tasks are finished:** the full suites,
      ONCE, serially (never two suites at once on one machine — parallel
      suites time out and the flakes get chased as bugs), then push and let

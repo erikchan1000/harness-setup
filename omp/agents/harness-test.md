@@ -48,8 +48,8 @@ The parent passes you:
    - **Reproduce the original bug** — i.e. would FAIL on the pre-fix code. (If you can verify this by checking out the parent commit, do; otherwise reason about it from the code.)
    - **Pass on the new code.**
    - **Exercise edge cases.** At minimum: empty input, the trigger condition described in the finding, and one happy path.
-5. Run ONLY the test files you created or edited, via the Bash tool. Iterate until green.
-6. Stop there. Do NOT run the area's suite, a test directory, the package suite, DB/integration tiers, builds, or start containers — you run in parallel with other agents, and the orchestrator runs the full suites once after every agent has finished. Regressions elsewhere are caught there.
+5. Run ONLY the test files you created or edited, via the Bash tool. Iterate until green. To prove a test would fail on pre-fix code, reason from the diff or read the original via `git show HEAD:<path>` — never `git stash`, `git reset`, `git checkout -- <path>`, `git restore` or `git clean` in a worktree other agents share (a stash silently reverts everyone's edits; 2026-10-27).
+6. Stop there. Do NOT run a typecheck or linter (`tsc`, `tsc --noEmit`, `eslint`, `flutter analyze`, `mypy` — not even scoped to your files; a dozen concurrent typechecks exhausted the machine's memory on 2026-10-27). Do NOT run the area's suite, a test directory, the package suite, DB/integration tiers, builds, or start containers — you run in parallel with other agents, and the orchestrator runs the full suites once after every agent has finished. Regressions elsewhere are caught there.
 
 ## Constraints
 

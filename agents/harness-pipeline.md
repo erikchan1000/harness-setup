@@ -126,8 +126,11 @@ No subagent in a harness run executes a test suite — not you, not your
 children. `harness-test` runs only the finding's own new/edited test files;
 you trust its log and run nothing yourself (at most re-run that single file,
 seconds). No area suites, package suites, DB tiers, builds, bundle checks,
-visual harness or containers. The orchestrator runs typecheck + lint between
-waves and the full suites ONCE, serially, after every finding in the run has
+visual harness or containers — and NO typecheck or lint in any child, not even
+scoped to touched files (`tsc`, `tsc --noEmit`, `eslint`, `flutter analyze`,
+`mypy`): a dozen concurrent typechecks exhausted the machine's memory on
+2026-10-27. The orchestrator runs typecheck + lint once and the full suites
+ONCE, serially, after every finding in the run has
 finished. Pass this rule verbatim to every child. (Observed: a Flutter suite
 ran 4–5× per wave across layers, 2026-09-09; a full CI mirror ran in every
 integrator and fix agent of an 11-wave run, 2026-10-13 — verification took

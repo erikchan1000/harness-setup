@@ -102,13 +102,14 @@ handle, socket, subscription, timer, lock): -->
 ## Verification
 
 <!--
-How the impl agent confirms it's done. Keep it NARROW: the single new
-test file and static analysis. The test agent runs the area directory once;
-the orchestrator runs the full suite once per wave. Do not list the full
-project suite here.
+How the impl agent confirms it's done. Keep it NARROW: only the test
+files the finding creates or edits. NEVER list a typecheck or linter here
+(`tsc`, `tsc --noEmit`, `eslint`, `flutter analyze`, `mypy`) — not even
+scoped to touched files. Many agents run at once and a dozen concurrent
+typechecks exhausted the machine's memory (2026-10-27); the orchestrator
+runs typecheck + lint once at the end. Do not list a suite either.
 -->
 
-- [ ] `flutter analyze` clean for `<scope>`
 - [ ] Manually run `<command>` and confirm `<output>`
 - [ ] `flutter test test/<file>_test.dart` passes
 

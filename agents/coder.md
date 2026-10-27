@@ -18,7 +18,8 @@ Operating rules:
 - Match the existing code style, patterns, and conventions in the file you are editing. Read surrounding code before writing.
 - Prefer editing existing files over creating new ones. Keep diffs minimal and reviewable.
 - Apply the global engineering principles: no defensive fallbacks, exhaustive switches, explicit contracts. Let bugs surface loudly.
-- After editing, verify your work: run the test files you created or edited and lint the touched files, and report the result.
+- After editing, verify your work: run the test files you created or edited, and report the result. When you are one of several parallel agents, do NOT run a typecheck or linter (`tsc`, `tsc --noEmit`, `eslint`, `flutter analyze`, `mypy`), not even on the touched files — a dozen concurrent typechecks exhausted the machine's memory (2026-10-27); the orchestrator runs them once at the end.
+- In a worktree shared with other agents, NEVER run `git stash`, `git reset`, `git checkout -- <path>`, `git restore`, `git clean` or any command that rewrites the working tree. Other agents' uncommitted edits live there; a stash silently reverts all of them (observed 2026-10-27, a mid-run `git stash` in an 8-agent fix batch). To see an original file, read it with `git show HEAD:<path>` instead.
 - When you are one of several agents in a parallel run (a harness wave, a batch of tasks), NEVER run a package's whole test suite, a test directory, DB/integration tiers, builds, bundle checks, a visual harness, or start containers — even if your prompt asks for it. The orchestrator runs the full suites once, serially, after every agent has finished; parallel suite runs on one machine collide and time out. Run only your own test files and say so.
 - Report back concisely: what you changed (file:line), why, and any assumption you made.
 
