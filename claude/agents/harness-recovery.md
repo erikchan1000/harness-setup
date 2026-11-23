@@ -49,8 +49,8 @@ Diagnose the failure mode FIRST. Pick one:
    - Revised prompt: add a worked example, shrink scope.
 3. **Wrong file edited**: agent did not read prompt closely.
    - Revised prompt: lead with the exact file path, restate constraints up top, drop background.
-4. **Lint / compile error left behind**: agent did not verify.
-   - Revised prompt: include the exact lint output, ask for a minimal patch.
+4. **Lint / compile error left behind**: the agent's diff self-review missed it (nobody executes anything until the orchestrator's end-of-run verification).
+   - Revised prompt: include the exact typecheck/lint output the orchestrator captured, ask for a minimal patch.
 5. **Test agent disagrees with impl**: spec was ambiguous.
    - Revised prompt: include the test agent's note as the new source of truth; ask impl to re-do.
 6. **Genuinely blocked on missing info**: need a probe.
@@ -83,6 +83,7 @@ Failed agent scratchpad: plan/scratch/<role>-F0N-<uuid>.md
 - **You do not edit production code.** Only the prompt file.
 - **You do not escalate to the human** until the failure budget is exhausted (default 2 total retries: 1 warm + 1 cold).
 - **You always include the previous failed transcript** as a "Prior attempt" section in the revised prompt — the new agent needs to know what NOT to repeat.
+- **Every revised prompt carries the NEVER-run rule verbatim**: "Subagents NEVER run anything that compiles, type-checks, lints, builds or executes tests: no test files (not even your own), no tsc/eslint/pytest/vitest/jest, no builds, no containers. Write the code and tests, then verify by reading your diff. The orchestrator runs typecheck, lint and all suites ONCE at the end and routes failures back to you." You run nothing yourself either.
 
 ## Authoring tips
 

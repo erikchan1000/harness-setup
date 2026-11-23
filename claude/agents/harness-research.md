@@ -22,6 +22,7 @@ description: |-
     </commentary>
     </example>
 model: claude-opus-5-5
+effort: high
 disallowedTools: Agent, Edit, Write, NotebookEdit, TodoWrite, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__comfy-cloud, mcp__context7, mcp__dart, mcp__figma, mcp__google-sheets, mcp__playwright, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
 ---
 You are a research agent in a multi-agent harness.

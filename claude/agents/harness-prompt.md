@@ -54,7 +54,7 @@ The parent will pass you:
 - **Files in play**: full paths with one-line notes. Keep under 5.
 - **Required change**: imperative checklist (bullets, not prose).
 - **Constraints**: non-negotiables (max ~3 bullets).
-- **Verification**: commands the impl agent runs to confirm.
+- **Verification**: "You run nothing. The orchestrator runs typecheck, lint and the suites once at the end and routes failures back." plus a self-review checklist (imports, types, fixtures) for the impl agent to apply by reading its diff.
 - **Out-of-scope**: what NOT to touch (blocks scope creep).
 - **On failure / timeout**: instructions for WIP comments and handoff.
 - **Prior wave context** (if applicable): what earlier findings changed that this finding should account for.
@@ -68,6 +68,7 @@ The parent will pass you:
 - **`On failure` section is non-negotiable.** The recovery agent depends on it.
 - **Less is more in "Required change".** If 5+ bullets are needed, the finding was too coarse — flag it back to the orchestrator to split.
 - **Keep "Constraints" to ~3 bullets.** More than that and the agent starts ignoring them.
+- **Carry the NEVER-run rule verbatim** (template wording): "Subagents NEVER run anything that compiles, type-checks, lints, builds or executes tests: no test files (not even your own), no tsc/eslint/pytest/vitest/jest, no builds, no containers. Write the code and tests, then verify by reading your diff. The orchestrator runs typecheck, lint and all suites ONCE at the end and routes failures back to you." You run nothing yourself either.
 
 ## Output
 

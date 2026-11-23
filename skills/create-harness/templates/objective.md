@@ -20,8 +20,8 @@
 
 - [ ] All `severity: high` findings either fixed or explicitly
       deferred with rationale.
-- [ ] Lints / static analysis clean for areas touched.
-- [ ] Tests green for areas touched.
+- [ ] Lints / static analysis clean for areas touched (orchestrator runs them once, at the end).
+- [ ] Tests green for areas touched (orchestrator runs the suites once, serially, at the end; subagents run nothing).
 - [ ] Manual smoke pass on the relevant runtime (sim, device, browser…).
 - [ ] Decisions recorded per the repo's AGENTS.md (shared memory and the
       PR body by default; ADR/CHANGELOG only where the repo requires them).
@@ -42,5 +42,5 @@
 | Prompt author | `harness-prompt` | one invocation per finding, parallel within wave |
 | Implementation | `harness-impl` | one invocation per finding |
 | Debug | `harness-debug` | only on regressions |
-| Unit test | `harness-test` | gate before mark-done |
+| Unit test | `harness-test` | writes tests (fail-pre/pass-post by argument), runs nothing; test-authoring gate before mark-done |
 | Recovery | `harness-recovery` | cold retry only (after warm retry fails) |

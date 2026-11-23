@@ -53,7 +53,7 @@ ninth without a strong reason — diluting roles is how harnesses go bad.
 | **Implementation** | `harness-impl` | — | A diff that compiles + one-line completion log |
 | **Debug** | `harness-debug` | read-only (no edit) | Root-cause note + recommended patch (no edits) |
 | **Review** | `harness-review` | read-only (no edit) | PR-Agent findings + PASS/NEEDS_FIX/BLOCKED verdict |
-| **Unit test** | `harness-test` | — | New / amended tests + green test-run log |
+| **Unit test** | `harness-test` | — | New / amended tests (written, NOT run) + fail-pre/pass-post argument |
 | **Recovery** | `harness-recovery` | read-only (no edit) | A revised prompt for whichever role failed |
 
 Every harness agent is denied the todo-list tool (parent owns the task list).
@@ -109,8 +109,8 @@ deliberate two-tier split:
 
 | Role(s) | Role | Rationale |
 |---------|------|-----------|
-| Test (`harness-test`) | `test` | Code-writing role: strongest implementation model |
-| Implementation (`harness-impl`) | `impl` | 2026-09-23: temporarily back from the strongest model, because every impl invocation on that pin was rejected by the provider content filter pre-output (8/8 findings, docs-only included) while test/research on the same pin ran clean. Revert when a probe succeeds; see the pin history in `roles.yaml`. |
+| Test (`harness-test`) | `test` | Code-writing, high volume: implementation tier |
+| Implementation (`harness-impl`) | `impl` | Implementation tier by policy; see the pin history in `roles.yaml`. |
 | Review (`harness-review`), Debug (`harness-debug`), Recovery (`harness-recovery`) | `review`, `reason` | Judgment roles: security/correctness review, root-cause analysis, and diagnosing *why an agent failed* — the three hardest reasoning jobs in the loop |
 | Research (`harness-research`) | `research` | Findings quality gates every downstream phase (2026-08-22: upgraded from the mid tier per user preference) |
 | Prompt (`harness-prompt`), Pipeline (`harness-pipeline`) | `structured` | Structured-output roles: templating a finding into a prompt, and sequencing gates from explicit PASS/NEEDS_FIX verdicts. Neither needs frontier reasoning; both are high-volume, so this is where the cost lives |
@@ -344,16 +344,19 @@ For each wave:
   Step 3b — Pipelines (parallel, orchestrator-spawned):
     Emit ALL of this wave's runners in ONE assistant message so they run
     concurrently and the message boundary gives you the wave barrier free.
+    On a laptop cap concurrent runners at 6 (split a larger wave into
+    consecutive batches, each with its own barrier) and serialise findings
+    that generate migrations rather than running them side by side.
 
     For each F0N in this wave (PARALLEL):
       - [ ] Invoke Task(subagent_type: "harness-pipeline",
                         prompt: "Finding: F0N — <title>
                                  Prompt file: plan/prompts/F0N-<slug>.md
                                  Failure budget: 2
-                                 Gates: impl -> test")
+                                 Gates: impl -> test-authoring (tests written, NOT run)")
             Save task_id as pipeline_task_id_F0N.
 
-    Each runner internally does: impl -> (debug if needed) -> test,
+    Each runner internally does: impl -> (debug if needed) -> test authoring,
     with its own warm retries. It returns ONE verdict line per finding.
 
   Barrier: wait for ALL runners in this wave to return DONE or BLOCKED.
@@ -379,7 +382,8 @@ For each wave:
                                 task_id: pipeline_task_id_F0N,
                                 prompt: "Review returned blocking findings
                                          against your diff: <findings>.
-                                         Fix via harness-impl, re-run tests,
+                                         Fix via harness-impl, re-run the
+                                         test-authoring gate,
                                          report back.")
                          Then re-run this gate.
       - [ ] BLOCKED   -> fall back to a `general` subagent review with
@@ -436,37 +440,45 @@ duplicated test runs. Five rules, all cheap:
    minutes got interrupted by the user while two healthy runners were
    mid-flight. If interrupted: `git status` (partial diffs are on disk,
    scratchpads are current), then resume the same `task_id` — never re-spawn.
-2. **Subagents never run test suites; the orchestrator runs them once, at
-   the end.** (Learned 2026-10-13, an 11-wave / ~230-finding run where
-   verification took longer than the build.) Every subagent in a parallel
-   run — impl, test, runner, integrator, fix agent, plain `coder` — runs
-   ONLY the test files it created or edited, plus nothing else. Forbidden
-   inside a subagent: a package's whole suite or a test directory, DB /
-   integration tiers, starting containers, builds, bundle checks, the
-   visual harness, and **any typecheck or lint at all — `tsc`, `tsc
-   --noEmit`, `eslint`, `flutter analyze`, `mypy`, a "quick tsc on the
-   touched files" — even scoped to one file**. (Learned 2026-10-27, a
-   36-finding web run: ~10 parallel runners each let their impl and test
-   children run `tsc --noEmit`; a web+backend project typecheck costs
-   several GB of RAM per process, so a dozen concurrent ones exhausted the
-   laptop's memory and most were killed at the tool timeout without ever
-   printing a result — pure cost, zero signal.) The one exception is a
-   build step another package needs in order to import the change (e.g.
+2. **VERIFY-AT-END: no subagent runs anything; the orchestrator verifies
+   once, at the end.** No subagent in a parallel run — impl, test, runner,
+   debug, recovery, prompt author, plain `coder`, integrator, fix agent —
+   executes ANYTHING that compiles, type-checks, lints, builds or runs
+   tests: no test files (not even the ones it wrote), no `tsc`, `tsc
+   --noEmit`, `eslint`, `flutter analyze`, `mypy`, `pytest`, `vitest`,
+   `jest`, no builds, no containers, not even "a quick tsc on the touched
+   files" scoped to one file. Subagents write code and tests, then verify
+   by READING their own diff (imports used, types consistent with the code
+   they call, test fixtures match schemas). The one exception is a build
+   step another package needs in order to import the change (e.g.
    rebuilding a shared workspace's `dist` after editing it). Put this rule
    verbatim in every subagent prompt AND in the impl-prompt Constraints;
    agents otherwise "helpfully" run everything, and an agent definition
    that says "lint after each edit" overrides a prompt that doesn't
-   mention it.
+   mention it. (Learned 2026-10-13, an 11-wave / ~230-finding run where
+   verification took longer than the build. Learned 2026-10-27, a
+   36-finding web run: ~10 parallel runners each let their impl and test
+   children run `tsc --noEmit`; a web+backend project typecheck costs
+   several GB of RAM per process, so a dozen concurrent ones exhausted the
+   laptop's memory and most were killed at the tool timeout without ever
+   printing a result — pure cost, zero signal. Learned 2026-10-28:
+   parallel typecheck + vitest across 4–6 isolated worktrees plus language
+   servers exhausted a 24 GB laptop.)
    The orchestrator's ladder:
-   - **Between waves:** nothing by default. Run typecheck + lint once
-     between waves only when a later wave's prompts depend on types an
-     earlier wave introduced; otherwise defer it to the end.
+   - **Between waves:** nothing. At most `git status` / diff sanity. A
+     single-package typecheck is allowed only when a later wave's prompts
+     depend on types an earlier wave introduced, AND only after checking
+     memory pressure (`vm_stat` / Activity Monitor).
    - **Once all subagents and tasks are finished:** typecheck + lint once
-     per package, serially, before the suites.
-   - **Once all subagents and tasks are finished:** the full suites,
-     ONCE, serially (never two suites at once on one machine — parallel
-     suites time out and the flakes get chased as bugs), then push and let
-     CI arbitrate. A CI red is fixed in one batch, not one push per test.
+     per package, one package at a time, before the suites.
+   - **Then** the full suites, ONCE, one at a time (never two typechecks
+     or suites at once on one machine — parallel runs time out and the
+     flakes get chased as bugs; check memory pressure before each).
+   - **Then the fix loop:** feed every failure to ONE fix agent at a time.
+     The fix agent runs nothing either: it edits only, and the
+     ORCHESTRATOR re-runs just the failing files / the typecheck after each
+     fix. Repeat until green, then push and let CI arbitrate. A CI red is
+     fixed in one batch, not one push per test.
    - **Never** re-run a suite to "double-check" a green one, and never run
      the full CI mirror per wave. Observed anti-patterns: one Flutter suite
      ran 4–5× per wave across three layers (2026-09-09); a full CI mirror
@@ -534,21 +546,24 @@ for AI-powered code review. Key operational requirements:
 
 ### Test gate enforcement
 
-The test gate is **mandatory** for every finding pipeline, and it lives
-inside the pipeline runner (`harness-pipeline` step 3). A "green test run"
-here means the finding's OWN new or edited test files — not the area's
-suite (see Wall-clock discipline rule 2; regressions elsewhere are caught by
-the orchestrator's single full-suite run at the end). Neither the
-orchestrator nor a runner may:
+The test-authoring gate is **mandatory** for every finding pipeline, and it
+lives inside the pipeline runner (`harness-pipeline` step 3). It checks
+that tests were AUTHORED, not executed: every finding must ship tests that
+fail on pre-fix code and pass on post-fix code, argued from the diff.
+Execution happens once, at the end, by the orchestrator alone (see
+Wall-clock discipline rule 2); until then a finding's tests are `not_run`,
+and regressions or failures are caught by the orchestrator's end-of-run
+verification and fix loop. Neither the orchestrator nor a runner may:
 
-- Mark a finding as "done" without a green run of its own test files
+- Mark a finding as "done" without tests written for it
 - Skip the test step to "save time" — this creates false confidence
 - Move to the next wave while any finding in the current wave has
-  impl done but tests not run
+  impl done but tests not written
 - Treat build/typecheck success alone as sufficient verification
 
 A runner that returns `DONE` without a `Tests:` line in its verdict has
 violated its contract; treat that verdict as BLOCKED and warm-retry it.
+A `Tests:` line reads `<n> added, not run`.
 
 The test agent should write tests that:
 
@@ -567,6 +582,14 @@ in the finding's report entry.
 
 ### Phase 4 — Wrap
 
+- **End-of-run verification and fix loop (orchestrator only, serial).**
+  Before aggregating the report, once every subagent and task has
+  finished: check memory pressure (`vm_stat` / Activity Monitor), then run
+  typecheck + lint once per package (one package at a time), then the full
+  suites once (one at a time). Feed every failure to ONE fix agent at a
+  time; the fix agent edits only and the orchestrator re-runs just the
+  failing files / the typecheck after each fix. Repeat until green, then
+  push and let CI arbitrate.
 - Aggregate completion logs from each finding into `plan/report.md`.
 - Record decisions the way the repo's `AGENTS.md` says. Default to the
   lightest record that survives the run: put what changed in the PR body,
@@ -720,11 +743,14 @@ See `${CLAUDE_SKILL_DIR}/examples/` for worked examples:
    touches_files.** A research output without those fields is
    unactionable; the DAG builder cannot schedule it AND the prompt-
    author has nothing to anchor the impl prompt against.
-9. **Shipping the harness output without running the tests.** The
-   test gate inside each pipeline runner is MANDATORY, not optional
-   polish. Every finding must have a green test run before it is marked
-   done. "It compiles" is not "it works." If you find yourself skipping
-   tests to move faster, you are building a house of cards.
+9. **Shipping the harness output without the end-of-run verification.**
+   The test-authoring gate inside each pipeline runner is MANDATORY, not
+   optional polish: every finding must ship tests that fail pre-fix and
+   pass post-fix by argument. But "tests written" is not "tests pass" and
+   "it compiles" is not "it works": the orchestrator must run typecheck,
+   lint and the suites once, serially, at the end, and drive the fix loop
+   to green. If you find yourself skipping that to move faster, you are
+   building a house of cards.
 10. **The orchestrator spawning `harness-impl` / `harness-test` /
    `harness-debug` directly.** Those are the runner's children. Bypassing
    the runner pulls every gate transcript back into the orchestrator's
@@ -757,10 +783,13 @@ Before declaring the harness done:
 - [ ] `plan/report.md` summarises completions and any deferred items
 - [ ] Decisions recorded per the repo's AGENTS.md (memory and PR body
       by default; ADR/CHANGELOG only if the repo requires them)
-- [ ] **Every finding has a test run logged** (green test output or
-      documented exception for untestable findings like Terraform)
-- [ ] The full suites ran ONCE, serially, by the orchestrator after the
-      last subagent finished — and pass; lints clean. No subagent ran a
-      suite (check scratchpads for suite commands)
+- [ ] **Every finding has tests authored** (fail-pre/pass-post by argument,
+      logged in the `test-` scratchpad) or a documented exception for
+      untestable findings like Terraform
+- [ ] The end-of-run verification ran ONCE, serially, by the orchestrator
+      after the last subagent finished (typecheck + lint per package, then
+      the full suites, one at a time) and is green; fix agents only edited.
+      No subagent ran anything (check scratchpads for suite, typecheck or
+      build commands)
 - [ ] Deferred findings are listed in the backlog with a one-line
       rationale

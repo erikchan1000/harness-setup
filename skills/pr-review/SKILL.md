@@ -178,6 +178,56 @@ string (e.g., `ollama/qwen2.5-coder:32b` for local inference).
 - **Does not run tests or linters.** Use `harness-test` or your CI
   pipeline for that.
 
+## Jev decision calls (the `decision` tool)
+
+When the `surplus-decisions` extension is loaded (verify `/tools` lists
+`decision`), you can post-process PR-Agent's parsed findings with the
+LLM-callable `decision` tool (`gpt-6-luna` default; `model: "jev-1.13"` to
+switch, reusing omp's Surplus key). It answers typed `noul`/`choice`/`score`
+questions over a `state`. Use it to rank and dedup findings — never to
+replace PR-Agent's findings or set the verdict on its own.
+
+1. **Blocking vs advisory** (feeds the PASS/NEEDS_FIX/BLOCKED verdict):
+
+   ```js
+   decision({
+     state: "<finding: file:line, severity, problem>",
+     questions: [{ name: "class", type: "choice",
+       instructions: "Should this finding block merge?",
+       options: ["blocking", "advisory"] }]
+   })
+   ```
+
+2. **Severity calibration** (spot-check PR-Agent's call on borderline items):
+
+   ```js
+   decision({
+     state: "<finding + code context>",
+     questions: [{ name: "severity", type: "score", instructions: "True severity?",
+       levels: ["none", "low", "medium", "high", "critical"] }]
+   })
+   ```
+
+3. **Dedup near-duplicate findings** across the diff:
+
+   ```js
+   decision({
+     state: "A: <finding1>\nB: <finding2>",
+     questions: [{ name: "same", type: "noul",
+       instructions: "Same underlying issue?" }]
+   })   // collapse if probability > 0.7
+   ```
+
+**Guardrails:**
+
+- **Advisory only.** `decision` pre-sorts and dedups; it never overrides
+  PR-Agent's findings or produces a verdict by itself.
+- **Fail open.** Missing key / 429 / 502 = "no opinion"; fall through to the
+  raw findings.
+- **Not a security boundary.** PR-Agent and human review stay authoritative
+  for security and correctness; `decision` only ranks and dedups.
+- **Batch, don't loop.**
+
 ## Harness integration
 
 When used as part of the multi-agent harness, this skill powers the

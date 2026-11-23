@@ -1,0 +1,58 @@
+{
+  "mcpServers": {
+    "cloudflare": {
+      "url": "https://mcp.cloudflare.com/mcp"
+    },
+    "mobbin": {
+      "url": "https://api.mobbin.com/mcp"
+    },
+    "figma": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "figma-developer-mcp",
+        "--stdio"
+      ]
+    },
+    "context7": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@upstash/context7-mcp"
+      ]
+    },
+    "supermemory-docs": {
+      "url": "https://supermemory.ai/docs/mcp"
+    },
+    "linear": {
+      "url": "https://mcp.linear.app/mcp"
+    },
+    "google-sheets": {
+      "url": "https://sheetsmcp.googleapis.com/mcp/v1"
+    },
+    "paper": {
+      "url": "http://127.0.0.1:29979/mcp"
+    },
+    "brave-search": {
+      "command": "antigravity/mcp-servers/brave_search.sh"
+    },
+    "comfy-cloud": {
+      "url": "https://cloud.comfy.org/mcp"
+    },
+    "cbinsights": {
+      "url": "https://mcp.cbinsights.com"
+    },
+    "surplus-decisions": {
+      "command": "python3",
+      "args": [
+        "antigravity/mcp-servers/surplus_decisions_mcp.py"
+      ]
+    },
+    "supermemory": {
+      "command": "python3",
+      "args": [
+        "antigravity/mcp-servers/supermemory_mcp.py"
+      ]
+    }
+  }
+}

@@ -38,6 +38,7 @@ description: >-
     </example>
     
 mode: subagent
+model: anthropic/claude-opus-5-5
 permission:
   task: deny
   todowrite: deny

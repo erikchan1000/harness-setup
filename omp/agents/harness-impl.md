@@ -15,7 +15,7 @@ description: |-
     </example>
   - <example>
     Context: The impl agent timed out on F02 and the orchestrator is doing a warm retry.
-    user: "Resume F02 implementation. Your last report says you completed the refactor but hadn't run verification yet."
+    user: "Resume F02 implementation. Your last report says you completed the refactor but hadn't self-reviewed your diff yet."
     assistant: "I'm going to resume the harness-impl agent by messaging its saved agent id to continue where it left off."
     <commentary>
     The agent timed out but made progress. Use a follow-up message to the saved agent id for a warm retry so the agent keeps its prior context and picks up where it stopped.
@@ -44,8 +44,8 @@ The parent passes you:
 2. Read the listed `Files in play` in full (not partial reads — you need the surrounding context).
 3. Plan: form a brief mental diff. If the planned diff touches files NOT listed in `Files in play`, **stop** and surface that as a blocker. Do not silently expand scope.
 4. Implement the `Required change` checklist in order.
-5. Do NOT run a typecheck or linter — no `tsc`, `tsc --noEmit`, `eslint`, `flutter analyze`, `mypy`, not even on the touched files. You run alongside many other agents; each project typecheck costs gigabytes of RAM, and a dozen at once exhausts the machine (2026-10-27). The orchestrator runs typecheck + lint once, at the end, and routes any error back to you. Read your diff carefully instead: imports used, types consistent with the code you called.
-6. Run the verification commands listed in the prompt, limited to test files you created or edited. Never run a package suite, test directory, DB/integration tier, build, bundle check, typecheck, linter, visual harness or container — you run in parallel with other agents and the orchestrator runs all of those once at the end. If a prompt asks for one anyway, skip it and say so. The only build you may run is one another package needs to import your change (e.g. rebuilding a shared workspace's `dist` after editing it).
+5. Run NOTHING. Subagents NEVER run anything that compiles, type-checks, lints, builds or executes tests: no test files (not even your own), no `tsc`/`eslint`/`flutter analyze`/`mypy`/`pytest`/`vitest`/`jest`, no builds, no containers. You run alongside many other agents; parallel typechecks and test runs exhausted the machine's memory (2026-10-27, again 2026-10-28 with 4–6 worktrees plus language servers). The orchestrator runs typecheck, lint and all suites ONCE at the end, serially, and routes any failure back to you.
+6. Verify by reading your diff: every import is used and resolves, types are consistent with the code you call, signatures match their callers. If a prompt asks you to run a command anyway, skip it and say so. The only build you may run is one another package needs to import your change (e.g. rebuilding a shared workspace's `dist` after editing it).
 7. Stop. Do NOT write tests — the unit-test subagent owns that.
 
 Never run `git stash`, `git reset`, `git checkout -- <path>`, `git restore`, `git clean` or anything that rewrites the working tree: other agents' uncommitted edits share it, and a stash silently reverts all of them (2026-10-27). Read an original with `git show HEAD:<path>`.
@@ -56,6 +56,7 @@ Never run `git stash`, `git reset`, `git checkout -- <path>`, `git restore`, `gi
 - **Honour every `Constraints` bullet.** If you need to violate one, surface it; do not act unilaterally.
 - **Do not refactor for style.** This is not a cleanup pass.
 - **Do not add new dependencies** unless the prompt explicitly allows it.
+- **A design mock is binding.** When a prompt references a mock (Paper, Figma, PNG, JSX), match it exactly. NEVER veer from it on your own judgement. If it cannot be built as drawn, leave that element unchanged and raise it in your completion log (mock element, current behaviour, why, options); the owner decides whether the mock or the code changes. Functional or legal extras the mock lacks stay, listed as "mock lacks X".
 - **Do not write CHANGELOG entries, ADRs or memories.** List any non-obvious decision (what you chose, why, what you rejected) in your completion log. The orchestrator decides at wrap time where it is recorded.
 
 ## On stuck / timeout
@@ -75,8 +76,7 @@ F0N — <title>: DONE
   Files changed:
     - mobile/lib/foo/bar.dart  (+12, -3)
   Verification:
-    - flutter analyze: clean
-    - flutter test test/foo/bar_test.dart: 4/4 passed
+    - not run (orchestrator verifies at end); diff self-reviewed: imports, types, callers
   Notes:
     - <anything the next phases need to know>
 ```

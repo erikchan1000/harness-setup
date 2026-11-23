@@ -64,6 +64,7 @@ Non-negotiables. List the rules the agent must NOT break.
 - Do not change public APIs without a deprecation note.
 - Do not introduce new dependencies; use what's in pubspec.yaml.
 - Comments must follow `<repo conventions document>`.
+- Subagents NEVER run anything that compiles, type-checks, lints, builds or executes tests: no test files (not even your own), no tsc/eslint/pytest/vitest/jest, no builds, no containers. Write the code and tests, then verify by reading your diff. The orchestrator runs typecheck, lint and all suites ONCE at the end and routes failures back to you.
 
 <!--
 Domain checklists — INCLUDE the matching block whenever the finding touches
@@ -102,16 +103,24 @@ handle, socket, subscription, timer, lock): -->
 ## Verification
 
 <!--
-How the impl agent confirms it's done. Keep it NARROW: only the test
-files the finding creates or edits. NEVER list a typecheck or linter here
-(`tsc`, `tsc --noEmit`, `eslint`, `flutter analyze`, `mypy`) — not even
-scoped to touched files. Many agents run at once and a dozen concurrent
-typechecks exhausted the machine's memory (2026-10-27); the orchestrator
-runs typecheck + lint once at the end. Do not list a suite either.
+VERIFY-AT-END. The impl agent runs NOTHING. NEVER list a command here to be
+run by the agent: no test file, typecheck, linter, build, suite or
+container (`tsc`, `eslint`, `flutter analyze`, `mypy`, `pytest`, `vitest`,
+`jest`). Many agents run at once and parallel typechecks and test runs
+exhausted the machine's memory (2026-10-27, again 2026-10-28 across 4-6
+worktrees plus language servers). The orchestrator runs typecheck + lint
+once per package and then the suites once, serially, at the end.
+Replace the self-review checklist items below with finding-specific ones.
 -->
 
-- [ ] Manually run `<command>` and confirm `<output>`
-- [ ] `flutter test test/<file>_test.dart` passes
+You run nothing. The orchestrator runs typecheck, lint and the suites once at the end and routes failures back.
+
+### Self-review checklist
+
+- [ ] Every import you added is used and resolves; no import left dangling by a removal.
+- [ ] Types are consistent with the code you call (signatures, nullability, return types) and with its callers.
+- [ ] Test fixtures match the schemas / types they feed; nothing is stale after your change.
+- [ ] `<finding-specific check, e.g. every exit path releases the resource>`
 
 ## Out-of-scope (do NOT touch)
 

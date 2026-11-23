@@ -1,0 +1,10 @@
+{
+  "showThinking": false,
+  "permissions": {
+    "deny": [
+      "command(codegraph init *)",
+      "command(codegraph index *)",
+      "command(codegraph uninit *)"
+    ]
+  }
+}

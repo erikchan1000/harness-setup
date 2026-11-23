@@ -539,12 +539,13 @@ def _verdict(**overrides):
     return doc
 
 
-def test_pipeline_verdict_done_requires_passing_tests():
+def test_pipeline_verdict_done_accepts_pass_and_not_run_but_rejects_fail():
     v = _validator("pipeline-verdict")
     assert v.is_valid(_verdict())
-    for result in ("fail", "not_run"):
-        failing = {"added": 0, "passed": 0, "total": 0, "result": result}
-        assert not v.is_valid(_verdict(tests=failing))
+    not_run = {"added": 2, "passed": 0, "total": 0, "result": "not_run"}
+    assert v.is_valid(_verdict(tests=not_run))
+    failing = {"added": 0, "passed": 0, "total": 0, "result": "fail"}
+    assert not v.is_valid(_verdict(tests=failing))
 
 
 def test_pipeline_verdict_blocked_allows_non_passing_tests():

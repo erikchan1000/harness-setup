@@ -113,12 +113,7 @@ def test_frontmatter_and_config_pins_agree():
 def test_unpinned_domain_agents_are_not_listed():
     files = file_agents()
     unpinned = sorted(name for name, fm in files.items() if pin(name, fm) is None)
-    assert unpinned == [
-        "ehr-fhir-sync-architect",
-        "hipaa-privacy-reviewer",
-        "home-health-scribe-architect",
-        "scribe-test-engineer",
-    ]
+    assert unpinned == []
     listed = sorted(set(unpinned) & set(AGENTS))
     assert not listed, f"unpinned agents listed in roles.yaml: {listed}"
 

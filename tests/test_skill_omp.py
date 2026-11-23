@@ -248,7 +248,7 @@ def _verdict_validator():
     return jsonschema.Draft202012Validator(schema)
 
 
-def test_pipeline_verdict_done_needs_passing_tests():
+def test_pipeline_verdict_done_accepts_pass_and_not_run_but_never_fail():
     verdict = {
         "finding_id": "F01",
         "status": "DONE",
@@ -262,8 +262,96 @@ def test_pipeline_verdict_done_needs_passing_tests():
     }
     v = _verdict_validator()
     assert v.is_valid(verdict)
-    verdict["tests"]["result"] = "not_run"
+    verdict["tests"] = {"added": 3, "passed": 0, "total": 0, "result": "not_run"}
+    assert v.is_valid(verdict)
+    verdict["tests"]["result"] = "fail"
     assert not v.is_valid(verdict)
+
+
+def test_pipeline_verdict_blocked_is_unchanged_by_verify_at_end():
+    verdict = {
+        "finding_id": "F01",
+        "status": "BLOCKED",
+        "title": "t",
+        "files_changed": [],
+        "tests": {"added": 0, "passed": 0, "total": 0, "result": "fail"},
+        "child_agent_ids": {},
+        "warm_retries": 0,
+        "spillover": None,
+        "blocker": {"gate": "test", "reason": "r", "next_step": "cold_retry"},
+    }
+    v = _verdict_validator()
+    assert v.is_valid(verdict)
+    verdict["blocker"] = None
+    assert not v.is_valid(verdict)
+
+
+NEVER_RUN = "Subagents NEVER run anything that compiles, type-checks, lints, builds or executes tests"
+
+
+def _flat(path):
+    return re.sub(r"\s+", " ", path.read_text())
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        ROOT / "agents" / "harness-impl.md",
+        ROOT / "agents" / "harness-test.md",
+        ROOT / "agents" / "harness-pipeline.md",
+        ROOT / "agents" / "harness-prompt.md",
+        ROOT / "agents" / "harness-recovery.md",
+        SKILL_DIR / "templates" / "impl-prompt.md",
+        SKILL_OMP,
+        ROOT / "omp" / "routing.md",
+        ROOT / "claude" / "routing.md",
+        ROOT / "AGENTS.md",
+    ],
+    ids=lambda p: str(p.relative_to(ROOT)),
+)
+def test_verify_at_end_rule_is_stated_verbatim(path):
+    text = _flat(path)
+    assert NEVER_RUN in text
+    assert "ONCE at the end" in text
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        ROOT / "agents" / "harness-impl.md",
+        ROOT / "agents" / "harness-test.md",
+        ROOT / "agents" / "harness-pipeline.md",
+        ROOT / "agents" / "coder.md",
+        SKILL_DIR / "templates" / "impl-prompt.md",
+        SKILL_OMP,
+        SKILL_MD,
+        ROOT / "omp" / "routing.md",
+        ROOT / "claude" / "routing.md",
+        ROOT / "AGENTS.md",
+    ],
+    ids=lambda p: str(p.relative_to(ROOT)),
+)
+def test_old_run_own_test_files_rule_is_gone(path):
+    text = _flat(path)
+    assert "run ONLY the test files" not in text
+    assert "runs ONLY the test files" not in text
+    assert "Between waves you run typecheck + lint once" not in text
+
+
+def test_impl_prompt_template_verification_runs_nothing():
+    text = _flat(SKILL_DIR / "templates" / "impl-prompt.md")
+    assert "You run nothing. The orchestrator runs typecheck, lint and the suites once at the end and routes failures back." in text
+    assert "### Self-review checklist" in text
+    assert "flutter test test/<file>_test.dart" not in text
+
+
+def test_skill_variants_both_describe_verify_at_end_and_authoring_gate():
+    omp, generic = _flat(SKILL_OMP), _flat(SKILL_MD)
+    assert "VERIFY-AT-END" in omp and "VERIFY-AT-END" in generic
+    assert "2026-10-28" in generic
+    assert "Test authoring gate" in omp
+    assert "not_run" in omp and "not_run" in generic
+    assert "rejects `DONE` unless `tests.result` is `\"pass\"` or `\"not_run\"`" in omp
 
 
 def _backticked(fragment):

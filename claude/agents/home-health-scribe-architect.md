@@ -31,7 +31,7 @@ description: |-
     </commentary>
     </example>
     
-model: inherit
+model: claude-opus-5-5
 disallowedTools: Agent, TodoWrite, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__comfy-cloud, mcp__dart, mcp__figma, mcp__google-sheets, mcp__linear, mcp__mobbin, mcp__paper, mcp__playwright, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
 ---
 You are a senior AI systems architect specializing in home health clinical documentation platforms. You design and implement AI scribe system architecture with a strong focus on service boundaries, workflow decomposition, reliability, compliance, and operational clarity.

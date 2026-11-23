@@ -8,9 +8,12 @@
 # Pin history:
 #   2026-09-22  Opus pins moved to claude-opus-5-5.
 #   2026-10-08  Sonnet pins moved to claude-sonnet-5-5 (skills/create-harness/SKILL.md, Model assignments).
-#   2026-09-23  harness-impl is on sonnet-5-5 because opus-5-5 hit provider
-#               content-filter rejections before any output; revert when a probe
-#               succeeds.
+#   2026-11-23  Policy: Opus for orchestration/research/planning/reasoning/review;
+#               Sonnet for implementation and test-writing (impl, test, structured,
+#               task); Haiku only for cheap read-only search (smol). harness-impl
+#               is on Sonnet by policy (no longer pending a content-filter probe).
+#               test moved opus->sonnet; smol haiku-4-5->haiku-5-5; domain agents
+#               pinned.
 # The Claude Code form of a model is the id below with `anthropic/` stripped.
 
 roles:
@@ -18,15 +21,12 @@ roles:
   reason: anthropic/claude-opus-5-5
   review: anthropic/claude-opus-5-5
   research: anthropic/claude-opus-5-5
-  test: anthropic/claude-opus-5-5
+  test: anthropic/claude-sonnet-5-5
   impl: anthropic/claude-sonnet-5-5
   structured: anthropic/claude-sonnet-5-5
   task: anthropic/claude-sonnet-5-5
-  smol: anthropic/claude-haiku-4-5
+  smol: anthropic/claude-haiku-5-5
 
-# The domain agents ehr-fhir-sync-architect, home-health-scribe-architect,
-# hipaa-privacy-reviewer and scribe-test-engineer have no pin and inherit the
-# caller's model, so they are deliberately not listed.
 agents:
   coder: impl
   deep-reasoner: reason
@@ -38,11 +38,35 @@ agents:
   harness-debug: reason
   harness-review: review
   harness-recovery: reason
+  ehr-fhir-sync-architect: reason
+  home-health-scribe-architect: reason
+  hipaa-privacy-reviewer: review
+  scribe-test-engineer: test
   # opencode built-ins
   build: default
   general: task
   explore: smol
 
 # Extra presets beyond `default` (which the build derives from `roles:`), as
-# `<name>: {<role>: <provider/model>}`. None today.
+# `<name>: {<role>: <provider/model>}`.
 presets:
+  gemini:
+    default: google-antigravity/gemini-4-neon-high:high
+    reason: google-antigravity/gemini-4-neon-high:high
+    review: google-antigravity/gemini-4-neon-high:high
+    research: google-antigravity/gemini-4-neon-high:high
+    test: google-antigravity/gemini-4-neon-high:high
+    impl: google-antigravity/gemini-4-hydrogen-medium:medium
+    structured: google-antigravity/gemini-4-hydrogen-medium:medium
+    task: google-antigravity/gemini-4-hydrogen-medium:medium
+    smol: google-antigravity/gemini-4-hydrogen-low:low
+  anthropic:
+    default: anthropic/claude-opus-5-5:high
+    reason: anthropic/claude-opus-5-5:high
+    review: anthropic/claude-opus-5-5:high
+    research: anthropic/claude-opus-5-5:high
+    test: anthropic/claude-sonnet-5-5:high
+    impl: anthropic/claude-sonnet-5-5:high
+    structured: anthropic/claude-sonnet-5-5:high
+    task: anthropic/claude-sonnet-5-5:high
+    smol: anthropic/claude-sonnet-5-5:medium

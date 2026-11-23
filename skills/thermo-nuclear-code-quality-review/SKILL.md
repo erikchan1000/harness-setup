@@ -7,10 +7,12 @@ description: Run an extremely strict maintainability review for abstraction qual
   Vendored from cursor/plugins
   path:   cursor-team-kit/skills/thermo-nuclear-code-quality-review/SKILL.md
   commit: 6e3d2ea56d7d446b955eaae6ac4c8eef8bf504cf (2026-05-28)
-  Body below is verbatim upstream. Local changes are limited to the
-  frontmatter: the upstream `disable-model-invocation: true` flag is a
-  Cursor-only field that opencode does not honour, so it was dropped and
-  the description's trigger phrases gate invocation instead.
+  Body below is verbatim upstream through the "Approval Bar" section. The
+  "Jev decision calls" section at the very end is a local addition
+  (post-review ranking/triage only). Frontmatter changes: the upstream
+  `disable-model-invocation: true` flag is a Cursor-only field that opencode
+  does not honour, so it was dropped and the description's trigger phrases
+  gate invocation instead.
 -->
 
 # Thermo-Nuclear Code Quality Review
@@ -199,3 +201,45 @@ Treat these as presumptive blockers unless the author can justify them clearly:
 - the PR duplicates an existing helper or puts logic in the wrong layer when there is a clear canonical home
 
 If those conditions are not met, leave explicit, actionable feedback and push for a cleaner decomposition.
+
+---
+
+<!-- LOCAL ADDITION: post-review triage below is not from upstream. -->
+
+## Jev decision calls (the `decision` tool)
+
+When the `surplus-decisions` extension is loaded (verify `/tools` lists
+`decision`), you can post-process this review's findings with the
+LLM-callable `decision` tool (`gpt-6-luna` default; `model: "jev-1.13"` to
+switch, reusing omp's Surplus key). It answers typed `noul`/`choice`/`score`
+questions over a `state`. Use it to rank and bucket findings AFTER the
+review — never to soften or automate the structural judgment itself.
+
+1. **Bucket findings into the priority order above:**
+
+   ```js
+   decision({
+     state: "<finding>",
+     questions: [{ name: "tier", type: "choice", instructions: "Which priority tier?",
+       options: ["structural_regression", "missed_simplification", "spaghetti",
+                 "boundary_or_type", "file_size", "modularity", "legibility"] }]
+   })
+   ```
+
+2. **Flag presumptive blockers** (the Approval Bar's blocker list):
+
+   ```js
+   decision({
+     state: "<finding>",
+     questions: [{ name: "blocker", type: "noul",
+       instructions: "Is this a presumptive blocker from the Approval Bar list?" }]
+   })
+   ```
+
+**Guardrails:**
+
+- **Advisory only.** This ranks and buckets; the qualitative judgment (code
+  judo, ambitious simplification) stays with the review. `decision` never
+  sets the approval decision.
+- **Fail open.** Missing key / 429 / 502 = "no opinion"; fall through.
+- **Batch, don't loop.**

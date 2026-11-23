@@ -28,6 +28,7 @@ description: >-
     </example>
 
 mode: subagent
+effort: high
 permission:
   task: deny
   todowrite: deny

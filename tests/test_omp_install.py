@@ -84,7 +84,7 @@ def assert_omp_layout(agent):
     assert (copy / "SKILL.md").read_text() == (REPO / "skills/create-harness/SKILL.omp.md").read_text()
     assert not (copy / "SKILL.omp.md").exists()
     assert not list(copy.rglob("__pycache__"))
-    assert yaml.safe_load((agent / "config.yml").read_text())["task"]["maxRecursionDepth"] == 2
+    assert yaml.safe_load((agent / "config.yml").read_text())["task"]["maxRecursionDepth"] == 3
 
 
 def test_omp_install_full_run(sandbox):

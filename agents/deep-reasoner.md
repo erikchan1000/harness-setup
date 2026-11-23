@@ -1,6 +1,7 @@
 ---
 description: Hard-reasoning and debugging specialist. Use for tasks that need deep step-by-step logic — root-cause analysis of tricky bugs, algorithm design, concurrency/race conditions, complex refactors with subtle invariants, or comparing non-obvious tradeoffs. Best when the problem is "why is this happening?" or "what is the correct approach?" rather than straightforward implementation.
 mode: subagent
+effort: high
 temperature: 0.2
 permission:
   # No interactive prompts. A subagent's question renders in a transcript no

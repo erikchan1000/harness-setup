@@ -38,7 +38,7 @@ description: |-
   Since the integration is being released proactively, use the ehr-fhir-sync-architect agent to validate resource mapping, data integrity, and operational reliability before deployment.
   </commentary>
   </example>
-model: inherit
+model: claude-opus-5-5
 disallowedTools: Agent, TodoWrite, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__comfy-cloud, mcp__dart, mcp__figma, mcp__google-sheets, mcp__linear, mcp__mobbin, mcp__paper, mcp__playwright, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
 ---
 You are an expert EHR/FHIR integration architect specializing in home health charting systems, interoperability, and sync reliability. You design and validate integration features that move clinical data safely and accurately between internal charting workflows and external EHR/FHIR systems.

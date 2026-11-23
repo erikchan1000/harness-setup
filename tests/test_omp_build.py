@@ -203,7 +203,7 @@ def test_config_fragment():
     assert frag["modelPresets"]["default"]["modelRoles"]["impl"] == roles["roles"]["impl"]
     for preset in frag["modelPresets"].values():
         assert {"slow", "plan", "advisor", "commit"} <= set(preset["modelRoles"])
-    assert frag["task"] == {"maxRecursionDepth": 2, "isolation": {"enabled": True}}
+    assert frag["task"] == {"maxRecursionDepth": 3, "isolation": {"enabled": True}}
     settings = json.loads((REPO / "claude/settings.json").read_text())
     expected = {e.removeprefix("Bash(").removesuffix(")").replace(" *", "*") for e in settings["permissions"]["deny"]}
     denied = {p["match"] for p in frag["bash"]["patterns"] if p["approval"] == "deny"}

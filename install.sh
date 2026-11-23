@@ -14,10 +14,12 @@ set -euo pipefail
 #
 # `./install.sh --claude` installs into Claude Code instead: see
 # claude/install.sh. `./install.sh --omp` installs into omp / oh-my-pi: see
-# omp/install.sh.
+# omp/install.sh. `./install.sh --antigravity` (or `--agy`) installs into
+# Google Antigravity: see antigravity/install.sh.
 #
-# A skill dir containing SKILL.omp.md (omp-only) is installed as a real
-# directory of per-entry symlinks without that file.
+# A skill dir containing a harness-specific variant (SKILL.omp.md or
+# SKILL.antigravity.md) is installed as a real directory of per-entry symlinks
+# without those variant files.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -27,6 +29,10 @@ fi
 
 if [ "${1:-}" = "--omp" ]; then
     exec "$SCRIPT_DIR/omp/install.sh"
+fi
+
+if [ "${1:-}" = "--antigravity" ] || [ "${1:-}" = "--agy" ]; then
+    exec "$SCRIPT_DIR/antigravity/install.sh"
 fi
 
 CONFIG_DIR="$HOME/.config/opencode"

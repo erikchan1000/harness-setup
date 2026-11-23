@@ -1,0 +1,39 @@
+{
+  "harness-policy-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|invoke_subagent|run_workflow|swarm|call_mcp_tool|list_resources|read_resource|mcp.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 antigravity/hooks/policy_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 antigravity/hooks/policy_guard.py",
+        "timeout": 10
+      }
+    ]
+  },
+  "harness-supermemory": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 antigravity/hooks/supermemory_hook.py",
+        "timeout": 10
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 antigravity/hooks/supermemory_hook.py",
+        "timeout": 20
+      }
+    ]
+  }
+}

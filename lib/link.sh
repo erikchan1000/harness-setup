@@ -1,6 +1,6 @@
 # lib/link.sh — shared installer helpers, sourced by install.sh,
-# claude/install.sh and omp/install.sh. Requires $TS (backup timestamp) to be
-# set by the caller before either function runs.
+# claude/install.sh, omp/install.sh, and antigravity/install.sh. Requires $TS
+# (backup timestamp) to be set by the caller before either function runs.
 
 # link SOURCE TARGET — create TARGET as a symlink to SOURCE.
 #   - existing symlink            -> replaced (idempotent)
@@ -18,14 +18,15 @@ link() {
 }
 
 # link_skill SOURCE TARGET — a skill dir normally gets one whole-dir symlink.
-# A skill that ships SKILL.omp.md (omp-only) instead gets a real directory of
-# per-entry symlinks minus SKILL.omp.md, so this tool never sees it and edits
-# to existing entries still go live. The entry list is fixed at install time:
+# A skill that ships a harness-specific variant (SKILL.omp.md or
+# SKILL.antigravity.md) instead gets a real directory of per-entry symlinks
+# minus those variant files, so other tools never see them and edits to
+# existing entries still go live. The entry list is fixed at install time:
 # a NEW top-level entry added to such a skill does not appear until reinstall.
 # A previous farm of ours (marker file) is replaced silently.
 link_skill() {
     local source="$1" target="$2"
-    if [ ! -f "$source/SKILL.omp.md" ]; then
+    if [ ! -f "$source/SKILL.omp.md" ] && [ ! -f "$source/SKILL.antigravity.md" ]; then
         link "$source" "$target"
         return
     fi
@@ -38,10 +39,10 @@ link_skill() {
         mv "$target" "$target.bak-$TS"
     fi
     mkdir "$target"
-    echo "per-entry symlinks into $source, minus SKILL.omp.md" > "$target/.harness-skill-farm"
+    echo "per-entry symlinks into $source, minus harness-specific SKILL.*.md variants" > "$target/.harness-skill-farm"
     local entry
     while IFS= read -r entry; do
         ln -s "$entry" "$target/$(basename "$entry")"
-    done < <(find "$source" -mindepth 1 -maxdepth 1 ! -name SKILL.omp.md ! -name __pycache__)
-    echo "  $target/ -> $source/* (without SKILL.omp.md)"
+    done < <(find "$source" -mindepth 1 -maxdepth 1 ! -name SKILL.omp.md ! -name SKILL.antigravity.md ! -name __pycache__)
+    echo "  $target/ -> $source/* (without harness-specific SKILL.*.md variants)"
 }

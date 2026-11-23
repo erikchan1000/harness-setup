@@ -140,16 +140,27 @@ that agent's every turn: Linear ~26k tokens, Paper ~13k, Brave ~11k.
    model or isolated context.
 5. **You own synthesis.** Subagents report back to you; you integrate their
    output, resolve conflicts, and remain accountable for the final result.
-6. **Subagents never run test suites; you run them once, at the end.**
+6. **Verify at the end: subagents run nothing; you verify once, serially.**
    Whenever you spawn more than one agent on a task (a harness wave, a batch
-   of findings, parallel fixes), put this in every prompt: run ONLY the test
-   files you created or edited — no package suites, test directories,
-   DB/integration tiers, builds, bundle checks, visual harness, or
-   containers. Between waves you run typecheck + lint once. After every
-   subagent and task has finished, you run the full suites ONCE, serially
-   (never two suites at once on one machine — they time out and the flakes
-   get chased as bugs), then push and let CI arbitrate; fix CI reds in one
-   batch. Never re-run a green suite to double-check, and never put a full
-   CI mirror in an integrator or fix-agent prompt. (2026-10-13: doing so in
-   every wave of an 11-wave run made verification take longer than the
-   build.)
+   of findings, parallel fixes), put this in every prompt: "Subagents NEVER
+   run anything that compiles, type-checks, lints, builds or executes tests:
+   no test files (not even your own), no tsc/eslint/pytest/vitest/jest, no
+   builds, no containers. Write the code and tests, then verify by reading
+   your diff. The orchestrator runs typecheck, lint and all suites ONCE at
+   the end and routes failures back to you." (Only exception: a build
+   another package needs in order to import the change.) Between waves you
+   run nothing (at most `git status`/diff sanity; a single-package
+   typecheck only if a later wave's prompts depend on types an earlier wave
+   introduced, and only after checking memory pressure). After every
+   subagent and task has finished, you run typecheck + lint once per
+   package, then the full suites ONCE, one at a time (never two typechecks
+   or suites at once on one machine — they time out and the flakes get
+   chased as bugs; check `vm_stat`/Activity Monitor first). Feed every
+   failure to ONE fix agent at a time: it only edits, and you re-run just
+   the failing files/typecheck after each fix, until green; then push and
+   let CI arbitrate. Cap concurrent runners at about 6 on a laptop. Never
+   re-run a green suite to double-check, and never put a full CI mirror in
+   an integrator or fix-agent prompt. (2026-10-13: doing so in every wave
+   of an 11-wave run made verification take longer than the build.
+   2026-10-28: parallel typecheck + vitest across 4-6 isolated worktrees
+   plus language servers exhausted a 24 GB laptop.)

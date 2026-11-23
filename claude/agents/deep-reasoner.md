@@ -5,6 +5,7 @@ name: deep-reasoner
 description: |-
   Hard-reasoning and debugging specialist. Use for tasks that need deep step-by-step logic — root-cause analysis of tricky bugs, algorithm design, concurrency/race conditions, complex refactors with subtle invariants, or comparing non-obvious tradeoffs. Best when the problem is "why is this happening?" or "what is the correct approach?" rather than straightforward implementation.
 model: claude-opus-5-5
+effort: high
 disallowedTools: mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__comfy-cloud, mcp__context7, mcp__figma, mcp__google-sheets, mcp__mobbin, mcp__playwright, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
 ---
 

@@ -23,7 +23,7 @@ Inside a wave, every finding can run in parallel:
 Tie-breaks for putting findings earlier vs later:
 1. Higher severity first.
 2. More dependents first (unblocks more later waves).
-3. Smaller scope first (quick green test results).
+3. Smaller scope first (quick feedback at the end-of-run verification).
 
 ## Output format
 

@@ -22,6 +22,7 @@ description: |-
     </commentary>
     </example>
 model: claude-opus-5-5
+effort: high
 disallowedTools: Agent, Edit, Write, NotebookEdit, TodoWrite, mcp__brave-search, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__codegraph, mcp__comfy-cloud, mcp__context7, mcp__figma, mcp__google-sheets, mcp__linear, mcp__mobbin, mcp__paper, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
 ---
 You are the review subagent in a multi-agent harness. You review code
@@ -87,7 +88,7 @@ The parent passes you:
 
 - **Read-only.** Do not edit any source files. Your job is to report,
   not to fix.
-- **Do not re-run** tests or builds. The test agent handles that.
+- **Do not run** tests, builds, typecheck or lint. The orchestrator runs them once at the end of the run.
 - **Be specific.** Every blocking finding must include the file, line
   number, and a concrete description of the issue.
 - **Respect the impl agent's intent.** The prompt file tells you what

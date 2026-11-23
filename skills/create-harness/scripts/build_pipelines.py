@@ -367,9 +367,10 @@ def explicit_linear_order(findings: list[Finding]) -> dict[str, int]:
     not enough: F06(high)→F04(low) explicit plus a third finding
     F02(medium) sharing files with both would yield F02→F06→F04→F02.
 
-    Within each layer of available findings the tie-break is higher
-    severity first, then ID — preserving the old heuristic for
-    independent pairs.
+    Within each layer of available findings the tie-break is the longest
+    chain of explicit dependents first (so a conflict never pushes a long
+    chain behind a leaf, which would add a wave), then higher severity,
+    then ID.
 
     If the explicit dependencies themselves contain a cycle, the
     remaining findings are appended deterministically; the cycle is a
@@ -378,6 +379,7 @@ def explicit_linear_order(findings: list[Finding]) -> dict[str, int]:
     """
     by_id = {f.id: f for f in findings}
     deps = {f.id: {d for d in f.depends_on if d in by_id} for f in findings}
+    height = explicit_heights(findings)
     order: dict[str, int] = {}
     remaining = set(by_id)
     while remaining:
@@ -386,11 +388,39 @@ def explicit_linear_order(findings: list[Finding]) -> dict[str, int]:
             # Explicit-dep cycle. Append the rest deterministically;
             # detect_cycles will surface the error to the user.
             ready = list(remaining)
-        ready.sort(key=lambda fid: (by_id[fid].severity_rank, fid))
+        ready.sort(key=lambda fid: (-height[fid], by_id[fid].severity_rank, fid))
         for fid in ready:
             order[fid] = len(order)
         remaining -= set(ready)
     return order
+
+
+def explicit_heights(findings: list[Finding]) -> dict[str, int]:
+    """Length of the longest chain of EXPLICIT dependents starting at each
+    finding (a finding nothing depends on has height 1).
+
+    Bellman-Ford style relaxation capped at len(findings) rounds, so an
+    explicit cycle (reported later by detect_cycles) cannot loop forever.
+    """
+    by_id = {f.id: f for f in findings}
+    dependents: dict[str, set[str]] = {fid: set() for fid in by_id}
+    for f in findings:
+        for d in f.depends_on:
+            if d in by_id:
+                dependents[d].add(f.id)
+    height = {fid: 1 for fid in by_id}
+    for _ in range(len(by_id)):
+        changed = False
+        for fid, kids in dependents.items():
+            best = 1 + max((height[k] for k in kids), default=0)
+            best = min(best, len(by_id))
+            if best != height[fid]:
+                height[fid] = best
+                changed = True
+        if not changed:
+            break
+    return height
+
 
 
 def build_dag(findings: list[Finding]) -> dict[str, set[str]]:
@@ -617,6 +647,68 @@ def validate_waves(
 
 
 # ---------------------------------------------------------------------------
+# Depth report — what makes the plan deep, so the orchestrator can flatten it
+# ---------------------------------------------------------------------------
+
+HOTSPOT_MIN_FINDINGS = 3
+
+
+def depth_report(
+    findings: list[Finding],
+    graph: dict[str, set[str]],
+    waves: list[list[str]],
+) -> dict:
+    """Explain the plan's depth (wave count).
+
+    - critical_path: one longest chain, first wave to last.
+    - conflict_links: links on that chain that exist only because the two
+      findings share files (no declared dependency) — each one is a wave
+      that merging or splitting the two findings would remove.
+    - hotspots: files touched by HOTSPOT_MIN_FINDINGS or more scheduled
+      findings; each such file serialises its findings into separate waves.
+    """
+    by_id = {f.id: f for f in findings}
+    wave_of = {fid: i for i, wave in enumerate(waves) for fid in wave}
+
+    path: list[str] = []
+    if waves:
+        # Walk back from the last wave, always to a predecessor one wave
+        # earlier; one exists for every finding past wave 1, because a
+        # finding lands in wave k only when a dependency sits in wave k-1.
+        node = sorted(waves[-1])[0]
+        path.append(node)
+        while wave_of[node] > 0:
+            node = sorted(d for d in graph[node] if wave_of.get(d) == wave_of[node] - 1)[0]
+            path.append(node)
+        path.reverse()
+
+    conflict_links = []
+    for before, after in zip(path, path[1:]):
+        if before in by_id[after].depends_on:
+            continue
+        shared = sorted(set(by_id[before].touches_files) & set(by_id[after].touches_files))
+        conflict_links.append({"before": before, "after": after, "shared_files": shared})
+
+    owners: dict[str, list[str]] = defaultdict(list)
+    for fid in sorted(wave_of):
+        for p in by_id[fid].touches_files:
+            owners[p].append(fid)
+    hotspots = [
+        {"file": p, "findings": ids}
+        for p, ids in sorted(owners.items())
+        if len(ids) >= HOTSPOT_MIN_FINDINGS
+    ]
+
+    return {
+        "waves": len(waves),
+        "critical_path": path,
+        "conflict_links": conflict_links,
+        "hotspots": hotspots,
+    }
+
+
+
+# ---------------------------------------------------------------------------
 # Render pipelines.md
 # ---------------------------------------------------------------------------
 
@@ -646,7 +738,8 @@ def render_pipelines(
         f"- Total findings: {total}",
         f"- Waves: {wave_count}",
         f"- Max parallelism: {max_par} (size of widest wave)",
-        f"- Critical-path length: {wave_count} waves",
+        f"- Critical-path length: {wave_count} waves "
+        f"({' → '.join(depth_report(findings, graph, waves)['critical_path'])})",
         f"- Already done: {len(done)}",
         f"- Deferred: {len(deferred)}",
         "",
@@ -759,6 +852,7 @@ def render_waves_json(
             for i, wave in enumerate(waves, 1)
         ],
         "deferred": deferred,
+        "depth": depth_report(findings, graph, waves),
         "done": done,
     }
     return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
@@ -863,6 +957,16 @@ def main() -> None:
         print(f"  Already done: {', '.join(done)}")
     if deferred:
         print(f"  Deferred: {', '.join(deferred)}")
+    depth = depth_report(findings, graph, waves)
+    print(f"  Critical path: {' -> '.join(depth['critical_path'])}")
+    for link in depth["conflict_links"]:
+        print(
+            f"  DEPTH: {link['after']} waits on {link['before']} only for shared "
+            f"{', '.join(link['shared_files'])} — merge them, split the shared edit, "
+            f"or make the file an orchestrator-owned seam to save a wave."
+        )
+    for spot in depth["hotspots"]:
+        print(f"  HOTSPOT: {spot['file']} is touched by {', '.join(spot['findings'])}")
 
 
 if __name__ == "__main__":

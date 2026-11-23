@@ -224,12 +224,13 @@ Claude Code differences from the opencode setup:
 - **Not ported:** the `mask-home` plugin (Claude Code has no hook that
   rewrites the system prompt or built-in tool output) and
   `opencode-claude-auth` (not needed).
-- **Supermemory (ai-scribe only)** lives outside this repo, like the opencode
-  side: the `claude()` function in `~/.zshrc` loads a pinned copy of
+- **Supermemory (enabled projects only)** lives outside this repo, like the
+  opencode side: the `claude()` function in `~/.zshrc` loads a pinned copy of
   `supermemoryai/claude-supermemory` from `~/.claude/vendor/claude-supermemory`
-  with `--plugin-dir`, only in ai-scribe checkouts and worktrees, using the
-  Keychain key and the shared `ai-scribe` container that opencode-supermemory
-  also writes to.
+  with `--plugin-dir`, only in the checkouts and worktrees of the projects
+  listed in `_supermemory_projects` there (`ai-scribe`, `ai-insurance`), using
+  the Keychain key and the project's own container, the one
+  opencode-supermemory and the omp extension also write to.
 
 ### omp (oh-my-pi)
 
@@ -248,6 +249,7 @@ and regenerates the files below from `roles.yaml`.
 | `skills/<name>` | symlink `~/.omp/agent/skills/<name>` |
 | `skills/create-harness` | a **copy** (real dir): omp uses `SKILL.omp.md` as its `SKILL.md`. Re-run `./install.sh --omp` after editing it. |
 | `omp/config.fragment.yml` | merged into `~/.omp/agent/config.yml` (see below) |
+| `omp/models.fragment.yml` | `providers.surplus` merged into `~/.omp/agent/models.yml` (see below) |
 
 Claude Code and opencode never see `SKILL.omp.md`: for a skill that has one,
 their installers create a real directory of per-entry symlinks without it.
@@ -263,8 +265,65 @@ PyYAML rewrites the file, so YAML comments in `config.yml` are lost; the backup
 keeps them. A `config.yml` that is not a YAML mapping aborts the install
 without writing.
 
+**Surplus Intelligence.** `omp/models.fragment.yml` declares the `surplus`
+provider (`https://api.surplusintelligence.ai/v1`, `openai-completions`) with
+every chat model from the public catalog
+(`GET https://api.surplusintelligence.ai/v1/models`, no key needed), the same
+catalog opencode's `opencode-surplus refresh` reads. It is generated, not
+hand-edited: `python3 omp/surplus.py refresh` rewrites it (context, max output,
+reasoning, vision, cache-aware pricing and tool support come from the catalog),
+`python3 omp/surplus.py check` exits 1 when the committed file has drifted from
+the live catalog, and `./install.sh --omp` merges it into `models.yml`. Only
+`providers.surplus` is replaced, other providers are kept, and the file is
+backed up first. Image, video, music, TTS and transcription rows are not
+emitted. The key is resolved at request time from `$SURPLUS_API_KEY`, else from
+the key opencode's `/connect` stored in `~/.local/share/opencode/auth.json`
+(needs `jq`); no secret is written to disk. Select models as
+`surplus/<id>[:thinking]`, e.g. `omp --model surplus/deepseek-v4-flash:high`.
+
 omp's `enabledProviders` must not include `claude` or `opencode`, or omp also
 loads those tools' skill and agent directories and sees every skill twice.
+
+### Google Antigravity (`agy` / IDE / App)
+
+```bash
+./install.sh --antigravity   # or ./install.sh --agy
+```
+
+Installs into Antigravity's global customization root (`~/.gemini/config/`,
+override with `ANTIGRAVITY_CONFIG_DIR`) and CLI settings
+(`~/.gemini/antigravity-cli/settings.json`, override with
+`ANTIGRAVITY_CLI_DIR`). `antigravity/build.py` runs first and regenerates the
+files below from `agents/*.md`, `roles.yaml`, `AGENTS.md`, `opencode.jsonc`,
+and `claude/settings.json`.
+
+| Source | Lands at |
+|--------|----------|
+| `antigravity/agents/*.md` | symlinks in `~/.gemini/config/agents/` (14 subagents, mapped to Antigravity tiers `pro`/`flash`/`flash_lite`/`inherit` and native tools) |
+| `antigravity/AGENTS.md` | symlink at `~/.gemini/config/AGENTS.md` (engineering principles + Antigravity routing) |
+| `skills/<name>` | symlink `~/.gemini/config/skills/<name>`, or adapted **copy** when `SKILL.antigravity.md` exists (`create-harness`, `pr-review`, `reputable-design-system`, `skill-creator`, `skillsmp-discovery`, `thermo-nuclear-code-quality-review`) |
+| `antigravity/mcp_config.json` | merged into `~/.gemini/config/mcp_config.json` (all 11 global MCP servers + zero-dep Python stdio ports of `surplus-decisions` and `supermemory`; no secrets in JSON) |
+| `antigravity/hooks.json` | merged into `~/.gemini/config/hooks.json` (`policy_guard.py` for `codegraph` deny + spawn guard; `supermemory_hook.py` for project-scoped recall/capture) |
+| `antigravity/settings.fragment.json` | `permissions.deny` merged into `~/.gemini/antigravity-cli/settings.json` |
+
+Antigravity differences from the omp setup:
+
+- **`create-harness` uses `run_workflow` and `invoke_subagent`.** Push-based
+  DAG scheduling and schema-enforced verdicts use Antigravity's `run_workflow`
+  Python runtime (`agent(..., schema=...)`, `parallel()`, `pipeline()`,
+  `workspace="branch"`), artifacts/scratch under `<artifactDir>/scratch/`, and
+  transcripts at `transcript.jsonl` instead of omp's `eval`, `local://`,
+  `agent://`, and `history://`.
+- **`surplus-decisions` and `supermemory` are ported as stdio MCP servers +
+  hooks.** `antigravity/mcp-servers/surplus_decisions_mcp.py` exposes the
+  `decision` tool; `antigravity/mcp-servers/supermemory_mcp.py` and
+  `antigravity/hooks/supermemory_hook.py` replicate the omp Supermemory
+  extension with the exact same project scoping (`ai-scribe`, `ai-insurance` +
+  worktrees, Keychain item `supermemory-api-key`, `NO_MEMORY=1` opt-out).
+- **No secrets in config.** `brave-search` reads `~/.config/opencode/brave-api-key`
+  via `antigravity/mcp-servers/brave_search.sh`, and `figma` inherits
+  `FIGMA_API_KEY` from `~/.zshenv`. Remote OAuth MCP servers authenticate via
+  Antigravity's MCP flow.
 
 ## Usage
 

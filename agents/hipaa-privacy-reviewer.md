@@ -33,6 +33,7 @@ description: >-
     </commentary>
   </example>
 mode: subagent
+model: anthropic/claude-opus-5-5
 permission:
   # `edit` gates BOTH the edit and write tools — opencode has no separate
   # `write` permission key (verified: a write call evaluates permission=edit),

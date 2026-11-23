@@ -25,6 +25,7 @@ from build_pipelines import (  # noqa: E402
     sort_into_waves,
     validate_waves,
     warn_basename_collisions,
+    depth_report,
 )
 
 HEADER = (
@@ -172,10 +173,10 @@ class TestDag(unittest.TestCase):
         self.assertEqual(detect_cycles(graph), [])
         # Explicit dep respected: F06 after F04.
         self.assertIn("F04", graph["F06"])
-        # F02 (medium) precedes F04 (low) — severity tie-break within the
-        # first layer of the linear extension.
-        self.assertIn("F02", graph["F04"])
-        # And therefore F02 must also precede F06.
+        # F04 heads a 2-long explicit chain, so the chain-first tie-break
+        # orders it before the leaf F02 in the first layer.
+        self.assertIn("F04", graph["F02"])
+        # The single global order keeps F02 before F06 (next layer).
         self.assertIn("F02", graph["F06"])
 
     def test_explicit_dep_cycle_still_reported(self):
@@ -331,6 +332,52 @@ class TestValidation(unittest.TestCase):
         ]
         errors = validate_waves(findings, [["F02"]], [], ["F01"])
         self.assertEqual(errors, [])
+
+
+class TestMinimalDepth(unittest.TestCase):
+    def test_conflict_never_pushes_a_chain_behind_a_leaf(self):
+        # F01 (low) heads a 2-long chain; F02 (high) is a leaf sharing a
+        # file with F01. Severity-first orientation would run F02 first
+        # and give 3 waves; chain-first gives 2.
+        findings = [
+            Finding("F01", "low", "", "Contract", "", [], ["shared.ts"]),
+            Finding("F03", "low", "", "Consumer", "", ["F01"], ["c.ts"]),
+            Finding("F02", "high", "", "Leaf", "", [], ["shared.ts"]),
+        ]
+        graph = build_dag(findings)
+        waves, _, _ = sort_into_waves(findings, graph)
+        self.assertEqual(len(waves), 2)
+        self.assertEqual(waves[0], ["F01"])
+        self.assertEqual(sorted(waves[1]), ["F02", "F03"])
+
+    def test_report_names_the_conflict_link_on_the_critical_path(self):
+        findings = [
+            Finding("F01", "high", "", "A", "", [], ["routes.ts", "a.ts"]),
+            Finding("F02", "high", "", "B", "", [], ["routes.ts", "b.ts"]),
+            Finding("F03", "high", "", "C", "", [], ["routes.ts", "c.ts"]),
+        ]
+        graph = build_dag(findings)
+        waves, _, _ = sort_into_waves(findings, graph)
+        report = depth_report(findings, graph, waves)
+        self.assertEqual(report["waves"], 3)
+        self.assertEqual(report["critical_path"], ["F01", "F02", "F03"])
+        self.assertEqual(
+            [l["shared_files"] for l in report["conflict_links"]],
+            [["routes.ts"], ["routes.ts"]],
+        )
+        self.assertEqual(report["hotspots"], [{"file": "routes.ts", "findings": ["F01", "F02", "F03"]}])
+
+    def test_declared_dependency_is_not_a_conflict_link(self):
+        findings = [
+            Finding("F01", "high", "", "A", "", [], ["a.ts"]),
+            Finding("F02", "high", "", "B", "", ["F01"], ["b.ts"]),
+        ]
+        graph = build_dag(findings)
+        waves, _, _ = sort_into_waves(findings, graph)
+        report = depth_report(findings, graph, waves)
+        self.assertEqual(report["critical_path"], ["F01", "F02"])
+        self.assertEqual(report["conflict_links"], [])
+
 
 
 if __name__ == "__main__":

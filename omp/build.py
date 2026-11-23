@@ -125,7 +125,8 @@ _TEST_BLOCK = (
     '        prompt: "Finding: F0N — <title>\n'
     "                 Changed files: <list from impl output>\n"
     "                 Write tests that fail on pre-fix code and pass now.\n"
-    '                 Attach the green test log.")\n'
+    "                 Do NOT run them. Report each test with its\n"
+    '                 fail-pre/pass-post argument from the diff.")\n'
 )
 # Child ids: omp qualifies a child's id with its parent's id (the runner
 # `PipelineF0N` gets `PipelineF0N.ImplF0N`), and agent:// messages need the
@@ -161,12 +162,13 @@ BODY_SUBS = [
     ),
     (
         _TEST_BLOCK,
-        '   task({context: "Finding F0N test gate: run only your own test files.",\n'
+        '   task({context: "Finding F0N test-authoring gate: write tests, run nothing.",\n'
         '         tasks: [{agent: "harness-test", name: "TestF0N",\n'
         '                  task: "Finding: F0N — <title>\n'
         "                         Changed files: <list from impl output>\n"
         "                         Write tests that fail on pre-fix code and pass now.\n"
-        '                         Attach the green test log.",\n'
+        "                         Do NOT run them. Report each test with its\n"
+        '                         fail-pre/pass-post argument from the diff.",\n'
         '                  solutionSpace: "<tests for a given fix>"}]})\n',
     ),
     ("Record every `task_id` you receive.", "Record every agent id the task call returns."),
@@ -513,8 +515,9 @@ def render_fragment(roles: dict, repo: Path) -> str:
     fragment = {
         "modelRoles": with_extra_roles(roles["roles"]),
         "modelPresets": {name: {"modelRoles": with_extra_roles(mapping)} for name, mapping in presets.items()},
-        # Isolation is a precondition of the pipeline runners (spawned isolated).
-        "task": {"maxRecursionDepth": 2, "isolation": {"enabled": True}},
+        # Isolation is a precondition of the pipeline runners (spawned isolated);
+        # depth 3 allows a delegated harness orchestrator -> runner -> leaf.
+        "task": {"maxRecursionDepth": 3, "isolation": {"enabled": True}},
         "bash": {"patterns": bash_deny_patterns(repo)},
     }
     header = (

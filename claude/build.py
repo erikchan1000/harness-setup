@@ -19,6 +19,7 @@ Mapping:
                                    opencode.jsonc `agent.<name>.model`, else
                                    `inherit` (opencode subagents run the
                                    caller's model too)
+  effort                        -> effort (passed through only when present)
   permission.task: deny         -> disallowedTools: Agent
   permission.edit: deny         -> disallowedTools: Edit, Write, NotebookEdit
   permission.webfetch: deny     -> disallowedTools: WebFetch
@@ -170,6 +171,7 @@ def convert(src: Path, config: dict) -> str:
         f"name: {name}\n"
         + block_scalar("description", rewrite_body(fm["description"]))
         + f"model: {model}\n"
+        + (f"effort: {fm['effort']}\n" if "effort" in fm else "")
         + (f"disallowedTools: {', '.join(disallowed)}\n" if disallowed else "")
     )
     return f"---\n{header}---\n{rewrite_body(body)}{CLAUDE_NOTES.get(name, '')}"

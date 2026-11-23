@@ -22,7 +22,10 @@
         "added": { "type": "integer", "minimum": 0 },
         "passed": { "type": "integer", "minimum": 0 },
         "total": { "type": "integer", "minimum": 0 },
-        "result": { "enum": ["pass", "fail", "not_run"] }
+        "result": {
+          "enum": ["pass", "fail", "not_run"],
+          "description": "not_run is the default: tests were written but not executed (passed/total 0, added = number of tests written); the orchestrator runs every suite once at the end of the run. pass is allowed only if the orchestrator itself ran the finding's tests. fail is never DONE."
+        }
       }
     },
     "child_agent_ids": {
@@ -60,7 +63,7 @@
     },
     {
       "if": { "properties": { "status": { "const": "DONE" } }, "required": ["status"] },
-      "then": { "properties": { "tests": { "properties": { "result": { "const": "pass" } } } } }
+      "then": { "properties": { "tests": { "properties": { "result": { "enum": ["pass", "not_run"] } } } } }
     }
   ]
 }

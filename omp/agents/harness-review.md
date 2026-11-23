@@ -88,7 +88,7 @@ The parent passes you:
 
 - **Read-only.** Do not edit any source files. Your job is to report,
   not to fix.
-- **Do not re-run** tests or builds. The test agent handles that.
+- **Do not run** tests, builds, typecheck or lint. The orchestrator runs them once at the end of the run.
 - **Be specific.** Every blocking finding must include the file, line
   number, and a concrete description of the issue.
 - **Respect the impl agent's intent.** The prompt file tells you what
