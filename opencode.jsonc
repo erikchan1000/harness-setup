@@ -158,11 +158,12 @@
         "context7_*": "allow"
       }
     },
-    // Fast, cheap model for codebase search and navigation. No MCP servers
-    // except codegraph: it never called one, and Haiku's 200k window was ~2/3
-    // full of tool schemas before it read a single file.
+    // Codebase search and navigation (role `smol`, Sonnet since 2026-11-24 —
+    // roles.yaml). No MCP servers except codegraph: it never called one, and
+    // on Haiku its 200k window was ~2/3 full of tool schemas before it read a
+    // single file.
     "explore": {
-      "model": "anthropic/claude-haiku-5-5",
+      "model": "anthropic/claude-sonnet-5-5",
       "permission": { "question": "deny", "codegraph_*": "allow" }
     },
     // Implementation specialist; prompt + rules in agent/coder.md. Moved off

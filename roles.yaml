@@ -14,6 +14,8 @@
 #               is on Sonnet by policy (no longer pending a content-filter probe).
 #               test moved opus->sonnet; smol haiku-4-5->haiku-5-5; domain agents
 #               pinned.
+#   2026-11-24  smol haiku-5-5->sonnet-5-5 (user: no Haiku anywhere in the agent
+#               workforce). explore and omp `commit` follow smol.
 # The Claude Code form of a model is the id below with `anthropic/` stripped.
 
 roles:
@@ -25,7 +27,7 @@ roles:
   impl: anthropic/claude-sonnet-5-5
   structured: anthropic/claude-sonnet-5-5
   task: anthropic/claude-sonnet-5-5
-  smol: anthropic/claude-haiku-5-5
+  smol: anthropic/claude-sonnet-5-5
 
 agents:
   coder: impl
