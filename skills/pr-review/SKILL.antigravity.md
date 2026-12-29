@@ -1,12 +1,6 @@
 ---
 name: pr-review
-description: >-
-  AI-powered code review using PR-Agent CLI. Runs locally with your own
-  LLM API key (BYOK). Use when user says "review this PR", "review my
-  changes", "code review", "/pr-review", or when a harness needs a
-  review gate after implementation. Supports review of local branch
-  diffs and remote PR URLs. Configurable LLM provider via PR_AGENT_MODEL
-  env var.
+description: AI code review via local PR-Agent CLI (BYOK) for branch diffs and remote PR URLs. Use when asked to review a PR, diff, or changes, run /pr-review, or add a harness review gate.
 ---
 
 # PR Review

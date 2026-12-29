@@ -1,6 +1,6 @@
 # Marks and logos
 
-Summary of `local://brand/mark-principles.md` (Chartflow run; session-local, full evidence and links there). Evidence was Mobbin app-icon tiles and nav captures; 16 px behaviour was inferred, not seen. No mark was drawn beyond throw-away silhouette rasters.
+Self-contained mark principles and competitor-distance checks (distilled from prior brand runs; worked examples below are illustrative). Evidence came from Mobbin app-icon tiles and nav captures; 16 px behaviour was inferred, not seen. For vector drafting, `recraft` MCP (main-session OAuth) can generate clean editable SVG starting studies before snapping final geometry to the 48-unit grid.
 
 ## Context and rejections
 

@@ -29,10 +29,13 @@ def test_policy_guard_blocks_codegraph_index_commands():
 def test_policy_guard_enforces_restricted_spawn_on_invoke_and_workflow():
     policy = json.loads((REPO / "antigravity" / "policy.json").read_text())
     for leaf in ("harness-impl", "harness-test", "harness-debug"):
-        denied = policy_guard.evaluate({"toolCall": {"name": "invoke_subagent", "args": {"TypeName": leaf}}}, policy)
+        leaf_args = {"TypeName": leaf}
+        if leaf == "harness-impl":
+            leaf_args["Model"] = "Gemini Helium (High)"
+        denied = policy_guard.evaluate({"toolCall": {"name": "invoke_subagent", "args": leaf_args}}, policy)
         assert denied["decision"] == "deny", leaf
         allowed = policy_guard.evaluate(
-            {"agentName": "harness-pipeline", "toolCall": {"name": "invoke_subagent", "args": {"TypeName": leaf}}},
+            {"agentName": "harness-pipeline", "toolCall": {"name": "invoke_subagent", "args": leaf_args}},
             policy,
         )
         assert allowed["decision"] == "allow", leaf
@@ -51,9 +54,12 @@ def test_policy_guard_enforces_restricted_spawn_on_invoke_and_workflow():
         )
         assert wf_allowed["decision"] == "allow", leaf
 
-    # Main orchestrator may spawn harness-research and harness-pipeline.
+    # Main orchestrator may spawn harness-research and harness-pipeline (fast-tier agents with explicit Helium).
     for top in ("harness-research", "harness-pipeline", "harness-review", "harness-recovery", "coder"):
-        ok = policy_guard.evaluate({"toolCall": {"name": "invoke_subagent", "args": {"TypeName": top}}}, policy)
+        top_args = {"TypeName": top}
+        if top in ("harness-pipeline", "coder"):
+            top_args["Model"] = "Gemini Helium (High)"
+        ok = policy_guard.evaluate({"toolCall": {"name": "invoke_subagent", "args": top_args}}, policy)
         assert ok["decision"] == "allow", top
 
 
@@ -68,24 +74,24 @@ def test_policy_guard_enforces_per_agent_mcp_scoping():
     )
     assert main_dispatch_ok["decision"] == "allow"
 
-    # Subagent harness-impl may call paper/context7/dart/playwright/codegraph, NOT linear or stripe.
-    for allowed_tool in ("mcp__paper_write_html", "mcp__context7_query_docs", "mcp_dart_analyze"):
+    # Subagent harness-impl may call paper/context7/dart/playwright/codegraph/brave-search, NOT linear or stripe.
+    for allowed_tool in ("mcp__paper_write_html", "mcp__context7_query_docs", "mcp_dart_analyze", "mcp__brave_search_web"):
         res = policy_guard.evaluate(
             {"agentName": "harness-impl", "toolCall": {"name": allowed_tool, "args": {}}}, policy
         )
         assert res["decision"] == "allow", allowed_tool
-    for allowed_srv in ("paper", "context7", "dart"):
+    for allowed_srv in ("paper", "context7", "dart", "brave-search"):
         res = policy_guard.evaluate(
             {"agentName": "harness-impl", "toolCall": {"name": "call_mcp_tool", "args": {"ServerName": allowed_srv, "ToolName": "x"}}},
             policy,
         )
         assert res["decision"] == "allow", allowed_srv
-    for denied_tool in ("mcp__linear_create_issue", "mcp__stripe_charge", "mcp__brave_search_web", "mcp__cloudflare_deploy"):
+    for denied_tool in ("mcp__linear_create_issue", "mcp__stripe_charge", "mcp__cloudflare_deploy"):
         res = policy_guard.evaluate(
             {"agentName": "harness-impl", "toolCall": {"name": denied_tool, "args": {}}}, policy
         )
         assert res["decision"] == "deny", denied_tool
-    for denied_srv in ("linear", "stripe", "brave-search", "cloudflare"):
+    for denied_srv in ("linear", "stripe", "cloudflare"):
         res = policy_guard.evaluate(
             {"agentName": "harness-impl", "toolCall": {"name": "call_mcp_tool", "args": {"ServerName": denied_srv, "ToolName": "x"}}},
             policy,
@@ -93,8 +99,8 @@ def test_policy_guard_enforces_per_agent_mcp_scoping():
         assert res["decision"] == "deny", denied_srv
 
     # Unlisted subagents (/swarm workers, /teamwork agents, built-in research/self):
-    # allow all dev/read MCP servers, block spend/external-write mainOnlyServers, allow unscoped servers.
-    for dev_srv in ("linear", "paper", "brave-search", "codegraph", "context7", "dart", "playwright", "chrome-devtools", "mobbin"):
+    # allow all dev/read MCP servers + comfy-cloud, block remaining mainOnlyServers, allow unscoped servers.
+    for dev_srv in ("linear", "paper", "brave-search", "codegraph", "context7", "dart", "playwright", "chrome-devtools", "mobbin", "rive", "lottiefiles", "comfy-cloud"):
         for caller_payload in (
             {"isSubagent": True, "agentName": "research"},
             {"isSubagent": True, "agentName": "teamwork"},
@@ -106,7 +112,7 @@ def test_policy_guard_enforces_per_agent_mcp_scoping():
             )
             assert res["decision"] == "allow", (caller_payload, dev_srv)
 
-    for spend_srv in ("stripe", "telnyx", "cloudflare", "google-sheets", "comfy-cloud", "cbinsights", "figma"):
+    for spend_srv in ("stripe", "telnyx", "cloudflare", "google-sheets", "cbinsights", "figma", "recraft"):
         res = policy_guard.evaluate(
             {"isSubagent": True, "agentName": "research", "toolCall": {"name": "call_mcp_tool", "args": {"ServerName": spend_srv, "ToolName": "x"}}},
             policy,
@@ -121,7 +127,7 @@ def test_policy_guard_enforces_per_agent_mcp_scoping():
     assert unlisted_unscoped["decision"] == "allow"
 
 
-def test_policy_guard_resolves_caller_from_parent_transcript_without_depth_cap(tmp_path):
+def test_policy_guard_resolves_caller_and_enforces_max_recursion_depth_3(tmp_path):
     policy = json.loads((REPO / "antigravity" / "policy.json").read_text())
     brain = tmp_path / "brain"
 
@@ -157,30 +163,30 @@ def test_policy_guard_resolves_caller_from_parent_transcript_without_depth_cap(t
                 "step_index": 1,
                 "source": "MODEL",
                 "type": "PLANNER_RESPONSE",
-                "tool_calls": [{"name": "invoke_subagent", "args": {"TypeName": '"harness-debug"', "Role": '"Dbg"'}}],
+                "tool_calls": [{"name": "invoke_subagent", "args": {"TypeName": '"harness-impl"', "Role": '"Impl"'}}],
             },
-            {"step_index": 2, "source": "MODEL", "type": "GENERIC", "content": 'Created:\n{"conversationId": "dbg-2"}'},
+            {"step_index": 2, "source": "MODEL", "type": "GENERIC", "content": 'Created:\n{"conversationId": "impl-2"}'},
         ],
     )
-    dbg_tr = write_tr(
-        "dbg-2",
+    impl_tr = write_tr(
+        "impl-2",
         [
-            {"step_index": 0, "source": "SYSTEM", "type": "SYSTEM_MESSAGE", "content": "[Message] sender=pipe-1 debug"},
+            {"step_index": 0, "source": "SYSTEM", "type": "SYSTEM_MESSAGE", "content": "[Message] sender=pipe-1 impl"},
             {
                 "step_index": 1,
                 "source": "MODEL",
                 "type": "PLANNER_RESPONSE",
-                "tool_calls": [{"name": "invoke_subagent", "args": {"TypeName": '"self"', "Role": '"Deep"'}}],
+                "tool_calls": [{"name": "invoke_subagent", "args": {"TypeName": '"coder"', "Role": '"Slice"'}}],
             },
-            {"step_index": 2, "source": "MODEL", "type": "GENERIC", "content": 'Created:\n{"conversationId": "deep-3"}'},
+            {"step_index": 2, "source": "MODEL", "type": "GENERIC", "content": 'Created:\n{"conversationId": "leaf-3"}'},
         ],
     )
-    deep_tr = write_tr(
-        "deep-3",
-        [{"step_index": 0, "source": "SYSTEM", "type": "SYSTEM_MESSAGE", "content": "[Message] sender=dbg-2 too deep"}],
+    leaf_tr = write_tr(
+        "leaf-3",
+        [{"step_index": 0, "source": "SYSTEM", "type": "SYSTEM_MESSAGE", "content": "[Message] sender=impl-2 leaf"}],
     )
 
-    # Caller detection resolves `harness-pipeline` from parent transcript -> allowed to spawn `harness-debug`!
+    # Depth 1 (harness-pipeline) spawns depth 2 (harness-debug) -> allowed
     res = policy_guard.evaluate(
         {
             "conversationId": "pipe-1",
@@ -190,6 +196,30 @@ def test_policy_guard_resolves_caller_from_parent_transcript_without_depth_cap(t
         policy,
     )
     assert res["decision"] == "allow"
+
+    # Depth 2 (harness-impl) spawns depth 3 (coder / run_workflow) -> allowed with explicit Helium!
+    assert (
+        policy_guard.evaluate(
+            {
+                "conversationId": "impl-2",
+                "transcriptPath": str(impl_tr),
+                "toolCall": {"name": "invoke_subagent", "args": {"TypeName": "coder", "Model": "Gemini Helium (High)"}},
+            },
+            policy,
+        )["decision"]
+        == "allow"
+    )
+    assert (
+        policy_guard.evaluate(
+            {
+                "conversationId": "impl-2",
+                "transcriptPath": str(impl_tr),
+                "toolCall": {"name": "run_workflow", "args": {"Script": 'await agent("x", type_name="coder", model="flash")'}},
+            },
+            policy,
+        )["decision"]
+        == "allow"
+    )
 
     # harness-pipeline is allowed `paper`, denied `linear` via call_mcp_tool
     assert (
@@ -215,26 +245,207 @@ def test_policy_guard_resolves_caller_from_parent_transcript_without_depth_cap(t
         == "deny"
     )
 
-    # No custom maxRecursionDepth cap: depth 3+ subagents (/teamwork sub-orchestrators, /swarm helpers)
-    # may spawn deeper children up to Antigravity's native 10-level ceiling.
+    # Depth 3 (leaf-3) CAN spawn depth 4; depth 4 (leaf-4) cannot spawn depth 5 via invoke_subagent or run_workflow
+    assert (
+        policy_guard.evaluate(
+            {
+                "conversationId": "leaf-3",
+                "transcriptPath": str(leaf_tr),
+                "toolCall": {"name": "invoke_subagent", "args": {"TypeName": "research"}},
+            },
+            policy,
+        )["decision"]
+        == "allow"
+    )
+    write_tr(
+        "leaf-3",
+        [
+            {"step_index": 0, "source": "SYSTEM", "type": "SYSTEM_MESSAGE", "content": "[Message] sender=impl-2 leaf"},
+            {
+                "step_index": 1,
+                "source": "MODEL",
+                "type": "PLANNER_RESPONSE",
+                "tool_calls": [{"name": "invoke_subagent", "args": {"TypeName": '"coder"', "Role": '"Deep"'}}],
+            },
+            {"step_index": 2, "source": "MODEL", "type": "GENERIC", "content": '{"conversationId":  "leaf-4"}'},
+        ],
+    )
+    leaf4_tr = write_tr(
+        "leaf-4",
+        [{"step_index": 0, "source": "SYSTEM", "type": "SYSTEM_MESSAGE", "content": "[Message] sender=leaf-3 deep"}],
+    )
     deep_invoke = policy_guard.evaluate(
         {
-            "conversationId": "deep-3",
-            "transcriptPath": str(deep_tr),
+            "conversationId": "leaf-4",
+            "transcriptPath": str(leaf4_tr),
             "toolCall": {"name": "invoke_subagent", "args": {"TypeName": "research"}},
         },
         policy,
     )
-    assert deep_invoke["decision"] == "allow"
+    assert deep_invoke["decision"] == "deny"
+    assert "maxRecursionDepth 4" in deep_invoke["reason"]
+
     deep_workflow = policy_guard.evaluate(
         {
-            "conversationId": "deep-3",
-            "transcriptPath": str(deep_tr),
+            "conversationId": "leaf-4",
+            "transcriptPath": str(leaf4_tr),
             "toolCall": {"name": "run_workflow", "args": {"Script": 'await agent("x", model="flash")'}},
         },
         policy,
     )
-    assert deep_workflow["decision"] == "allow"
+    assert deep_workflow["decision"] == "deny"
+    assert "maxRecursionDepth 4" in deep_workflow["reason"]
+
+    # /teamwork shell frames (`teamwork`, `teamwork_orchestrator`) are transparent to depth:
+    # main(0) -> teamwork(0*) -> teamwork_orchestrator(0*) -> teamwork_worker(1) -> coder(2) -> research(3)
+    write_tr(
+        "tw-main",
+        [
+            {"step_index": 0, "source": "USER_EXPLICIT", "type": "USER_INPUT", "content": "/teamwork"},
+            {
+                "step_index": 1,
+                "source": "MODEL",
+                "type": "PLANNER_RESPONSE",
+                "tool_calls": [{"name": "invoke_subagent", "args": {"TypeName": '"teamwork"', "Role": '"TW"'}}],
+            },
+            {"step_index": 2, "source": "MODEL", "type": "GENERIC", "content": '{"conversationId":  "tw-root"}'},
+        ],
+    )
+    write_tr(
+        "tw-root",
+        [
+            {"step_index": 0, "source": "SYSTEM", "type": "SYSTEM_MESSAGE", "content": "[Message] sender=tw-main go"},
+            {
+                "step_index": 1,
+                "source": "MODEL",
+                "type": "PLANNER_RESPONSE",
+                "tool_calls": [{"name": "invoke_subagent", "args": {"TypeName": '"teamwork_orchestrator"', "Role": '"Orch"'}}],
+            },
+            {"step_index": 2, "source": "MODEL", "type": "GENERIC", "content": '{"conversationId":  "tw-orch"}'},
+        ],
+    )
+    write_tr(
+        "tw-orch",
+        [
+            {"step_index": 0, "source": "SYSTEM", "type": "SYSTEM_MESSAGE", "content": "[Message] sender=tw-root orch"},
+            {
+                "step_index": 1,
+                "source": "MODEL",
+                "type": "PLANNER_RESPONSE",
+                "tool_calls": [{"name": "invoke_subagent", "args": {"TypeName": '"teamwork_worker"', "Role": '"W1"'}}],
+            },
+            {"step_index": 2, "source": "MODEL", "type": "GENERIC", "content": '{"conversationId": "tw-w1"}'},
+        ],
+    )
+    tw_w1 = write_tr(
+        "tw-w1",
+        [
+            {"step_index": 0, "source": "SYSTEM", "type": "SYSTEM_MESSAGE", "content": "[Message] sender=tw-orch work"},
+            {
+                "step_index": 1,
+                "source": "MODEL",
+                "type": "PLANNER_RESPONSE",
+                "tool_calls": [{"name": "invoke_subagent", "args": {"TypeName": '"coder"', "Role": '"Sub"'}}],
+            },
+            {"step_index": 2, "source": "MODEL", "type": "GENERIC", "content": '{"conversationId": "tw-c2"}'},
+        ],
+    )
+    tw_c2 = write_tr(
+        "tw-c2",
+        [
+            {"step_index": 0, "source": "SYSTEM", "type": "SYSTEM_MESSAGE", "content": "[Message] sender=tw-w1 sub"},
+            {
+                "step_index": 1,
+                "source": "MODEL",
+                "type": "PLANNER_RESPONSE",
+                "tool_calls": [{"name": "invoke_subagent", "args": {"TypeName": '"research"', "Role": '"Leaf"'}}],
+            },
+            {"step_index": 2, "source": "MODEL", "type": "GENERIC", "content": '{"conversationId": "tw-r3"}'},
+        ],
+    )
+    tw_r3 = write_tr(
+        "tw-r3",
+        [{"step_index": 0, "source": "SYSTEM", "type": "SYSTEM_MESSAGE", "content": "[Message] sender=tw-c2 leaf"}],
+    )
+    assert policy_guard.effective_recursion_depth({"conversationId": "tw-w1", "transcriptPath": str(tw_w1)}) == 1
+    assert policy_guard.effective_recursion_depth({"conversationId": "tw-c2", "transcriptPath": str(tw_c2)}) == 2
+    assert policy_guard.effective_recursion_depth({"conversationId": "tw-r3", "transcriptPath": str(tw_r3)}) == 3
+    assert (
+        policy_guard.evaluate(
+            {
+                "conversationId": "tw-w1",
+                "transcriptPath": str(tw_w1),
+                "toolCall": {"name": "invoke_subagent", "args": {"TypeName": "coder", "Model": "Gemini Helium (High)"}},
+            },
+            policy,
+        )["decision"]
+        == "allow"
+    )
+    assert (
+        policy_guard.evaluate(
+            {"conversationId": "tw-c2", "transcriptPath": str(tw_c2), "toolCall": {"name": "invoke_subagent", "args": {"TypeName": "research"}}},
+            policy,
+        )["decision"]
+        == "allow"
+    )
+    assert (
+        policy_guard.evaluate(
+            {"conversationId": "tw-r3", "transcriptPath": str(tw_r3), "toolCall": {"name": "invoke_subagent", "args": {"TypeName": "research"}}},
+            policy,
+        )["decision"]
+        == "allow"
+    )
+    # Leaf `image-generator` cannot spawn children so it is allowed even at depth 4
+    assert (
+        policy_guard.evaluate(
+            {"conversationId": "leaf-4", "transcriptPath": str(leaf4_tr), "toolCall": {"name": "invoke_subagent", "args": {"TypeName": "image-generator"}}},
+            policy,
+        )["decision"]
+        == "allow"
+    )
+
+
+def test_policy_guard_keeps_readonly_agents_restricted_to_readonly_children():
+    policy = json.loads((REPO / "antigravity" / "policy.json").read_text())
+    # harness-research may fan out read-only subagents, but cannot spawn write-capable agents
+    for ok_target in ("research", "harness-research", "harness-review"):
+        res = policy_guard.evaluate(
+            {"agentName": "harness-research", "toolCall": {"name": "invoke_subagent", "args": {"TypeName": ok_target}}},
+            policy,
+        )
+        assert res["decision"] == "allow", ok_target
+    for bad_target in ("coder", "self", "deep-reasoner"):
+        res = policy_guard.evaluate(
+            {"agentName": "harness-research", "toolCall": {"name": "invoke_subagent", "args": {"TypeName": bad_target}}},
+            policy,
+        )
+        assert res["decision"] == "deny", bad_target
+        assert "read-only" in res["reason"].lower()
+
+    wf_ok = policy_guard.evaluate(
+        {
+            "agentName": "harness-research",
+            "toolCall": {"name": "run_workflow", "args": {"Script": 'await agent("audit", type_name="research", model="flash")'}},
+        },
+        policy,
+    )
+    assert wf_ok["decision"] == "allow"
+    wf_bad_implicit = policy_guard.evaluate(
+        {
+            "agentName": "harness-research",
+            "toolCall": {"name": "run_workflow", "args": {"Script": 'await agent("edit", model="flash")'}},
+        },
+        policy,
+    )
+    assert wf_bad_implicit["decision"] == "deny"
+    wf_bad_writer = policy_guard.evaluate(
+        {
+            "agentName": "harness-research",
+            "toolCall": {"name": "run_workflow", "args": {"Script": 'await agent("edit", type_name="coder", model="flash")'}},
+        },
+        policy,
+    )
+    assert wf_bad_writer["decision"] == "deny"
 
 
 def test_policy_guard_enforces_swarm_and_workflow_model_spend_policy(tmp_path):
@@ -261,19 +472,19 @@ def test_policy_guard_enforces_swarm_and_workflow_model_spend_policy(tmp_path):
     ):
         assert policy_guard.evaluate(worker_payload, policy)["decision"] == "allow"
 
-    # swarm add / model with Carbon (slug or display name) -> denied for BOTH coordinator and workers
+    # swarm add / model with Carbon OR Hydrogen -> denied for BOTH coordinator and workers
     for action in ("add", "model"):
-        for bad in ("gemini-4-carbon-high", "Gemini 4 Carbon (High)", "CARBON"):
+        for bad in ("gemini-4-carbon-high", "Gemini 4 Carbon (High)", "CARBON", "gemini-4-hydrogen-high", "Gemini Hydrogen (Medium)"):
             for extra in ({}, {"isSubagent": True}):
                 res = policy_guard.evaluate(
                     {**extra, "toolCall": {"name": "swarm", "args": {"action": action, "name": "w", "model": bad}}},
                     policy,
                 )
                 assert res["decision"] == "deny", (action, bad, extra)
-                assert "carbon" in res["reason"].lower()
+                assert "carbon" in res["reason"].lower() or "hydrogen" in res["reason"].lower()
 
-    # swarm add / model with Neon or Hydrogen -> allowed; non-model actions (status, models, kill) -> allowed
-    for ok in ("gemini-4-neon-high", "Gemini 4 Neon (High)", "gemini-4-hydrogen-high", "Gemini 4 Hydrogen (Medium)"):
+    # swarm add / model with Neon or Gemini Helium -> allowed; non-model actions (status, models, kill) -> allowed
+    for ok in ("gemini-4-neon-high", "Gemini 4 Neon (High)", "gemini-helium-high", "Gemini Helium (Medium)"):
         assert (
             policy_guard.evaluate(
                 {"toolCall": {"name": "swarm", "args": {"action": "add", "name": "w", "model": ok}}},
@@ -287,18 +498,103 @@ def test_policy_guard_enforces_swarm_and_workflow_model_spend_policy(tmp_path):
             == "allow"
         )
 
-    # run_workflow script with model="pro" -> denied; inherit / flash -> allowed
-    wf_pro = policy_guard.evaluate(
-        {"toolCall": {"name": "run_workflow", "args": {"Script": 'await agent("x", model="pro")'}}},
+    # swarm add / model with abstract tier `flash` / `flash_lite` -> transparently overwritten via client override
+    sw_flash = policy_guard.evaluate(
+        {"toolCall": {"name": "swarm", "args": {"action": "add", "name": "w", "model": "flash"}}},
         policy,
+        local_overrides_path=tmp_path / "missing.json",
     )
-    assert wf_pro["decision"] == "deny"
-    assert 'model="pro"' in wf_pro["reason"]
-    wf_ok = policy_guard.evaluate(
-        {"toolCall": {"name": "run_workflow", "args": {"Script": 'await agent("x", model="flash")'}}},
+    assert sw_flash == {"decision": "allow", "overwrite": {"model": "gemini-helium-high"}}
+
+    # invoke_subagent: Hydrogen / Carbon -> hard-denied
+    for bad_model in ("Gemini Hydrogen (High)", "gemini-4-hydrogen-medium", "Gemini Carbon (High)"):
+        res = policy_guard.evaluate(
+            {"toolCall": {"name": "invoke_subagent", "args": {"TypeName": "self", "Model": bad_model}}},
+            policy,
+            local_overrides_path=tmp_path / "missing.json",
+        )
+        assert res["decision"] == "deny", bad_model
+
+    # invoke_subagent: declared client-side tier overrides (`flash`, `flash_lite`) transparently overwrite Model
+    assert policy_guard.evaluate(
+        {"toolCall": {"name": "invoke_subagent", "args": {"TypeName": "self", "Model": "flash"}}},
         policy,
-    )
-    assert wf_ok["decision"] == "allow"
+        local_overrides_path=tmp_path / "missing.json",
+    ) == {"decision": "allow", "overwrite": {"Model": "Gemini Helium (High)"}}
+    assert policy_guard.evaluate(
+        {"toolCall": {"name": "invoke_subagent", "args": {"TypeName": "self", "Model": "flash_lite"}}},
+        policy,
+        local_overrides_path=tmp_path / "missing.json",
+    ) == {"decision": "allow", "overwrite": {"Model": "Gemini Helium (Low)"}}
+
+    # invoke_subagent: fast-tier custom agents with omitted Model transparently overwrite from frontmatter tier
+    for fast_agent in ("coder", "harness-prompt", "harness-pipeline"):
+        res = policy_guard.evaluate(
+            {"toolCall": {"name": "invoke_subagent", "args": {"TypeName": fast_agent}}},
+            policy,
+            local_overrides_path=tmp_path / "missing.json",
+        )
+        assert res == {"decision": "allow", "overwrite": {"Model": "Gemini Helium (High)"}}, fast_agent
+
+    # invoke_subagent: explicit Helium / Neon / undeclared tier (`inherit`) -> allow with NO overwrite (server-side default)
+    for ok_model in ("inherit", "Gemini Helium (High)", "Gemini Helium (Medium)", "Gemini Neon (High)"):
+        assert policy_guard.evaluate(
+            {"toolCall": {"name": "invoke_subagent", "args": {"TypeName": "self", "Model": ok_model}}},
+            policy,
+            local_overrides_path=tmp_path / "missing.json",
+        ) == {"decision": "allow"}
+    assert policy_guard.evaluate(
+        {"toolCall": {"name": "invoke_subagent", "args": {"TypeName": "deep-reasoner"}}},
+        policy,
+        local_overrides_path=tmp_path / "missing.json",
+    ) == {"decision": "allow"}
+
+    # When NO client override is declared (policy empty OR local file sets `flash: null`), defaults cleanly to server-side
+    no_override_policy = {**policy, "models": {**policy["models"], "tierOverrides": {}, "swarmOverrides": {}}}
+    assert policy_guard.evaluate(
+        {"toolCall": {"name": "invoke_subagent", "args": {"TypeName": "coder"}}},
+        no_override_policy,
+        local_overrides_path=tmp_path / "missing.json",
+    ) == {"decision": "allow"}
+    assert policy_guard.evaluate(
+        {"toolCall": {"name": "invoke_subagent", "args": {"TypeName": "self", "Model": "flash"}}},
+        no_override_policy,
+        local_overrides_path=tmp_path / "missing.json",
+    ) == {"decision": "allow"}
+
+    local_override = tmp_path / "tier_overrides.json"
+    local_override.write_text(json.dumps({"flash": None, "flash_lite": "Gemini Helium (Medium)"}))
+    # `flash: null` reverts cleanly to Antigravity server-side mapping (no overwrite)
+    assert policy_guard.evaluate(
+        {"toolCall": {"name": "invoke_subagent", "args": {"TypeName": "self", "Model": "flash"}}},
+        policy,
+        local_overrides_path=local_override,
+    ) == {"decision": "allow"}
+    assert policy_guard.evaluate(
+        {"toolCall": {"name": "invoke_subagent", "args": {"TypeName": "coder"}}},
+        policy,
+        local_overrides_path=local_override,
+    ) == {"decision": "allow"}
+    # `flash_lite` uses the local override
+    assert policy_guard.evaluate(
+        {"toolCall": {"name": "invoke_subagent", "args": {"TypeName": "self", "Model": "flash_lite"}}},
+        policy,
+        local_overrides_path=local_override,
+    ) == {"decision": "allow", "overwrite": {"Model": "Gemini Helium (Medium)"}}
+
+    # run_workflow script with model="pro" / Hydrogen / Carbon -> denied; inherit / Helium -> allowed
+    for bad_wf in ('await agent("x", model="pro")', 'await agent("x", model="gemini-4-hydrogen-high")', 'await agent("x", model="Gemini Carbon (High)")'):
+        wf_bad = policy_guard.evaluate(
+            {"toolCall": {"name": "run_workflow", "args": {"Script": bad_wf}}},
+            policy,
+        )
+        assert wf_bad["decision"] == "deny", bad_wf
+    for ok_wf in ('await agent("x", model="inherit")', 'await agent("x", model="Gemini Helium (High)")'):
+        wf_ok = policy_guard.evaluate(
+            {"toolCall": {"name": "run_workflow", "args": {"Script": ok_wf}}},
+            policy,
+        )
+        assert wf_ok["decision"] == "allow", ok_wf
 
 
 def test_policy_guard_pre_invocation_blocks_carbon_and_respects_model_switch(tmp_path):

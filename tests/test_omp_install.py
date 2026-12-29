@@ -77,8 +77,8 @@ def assert_omp_layout(agent):
     for name in ("RULES.md", "AGENTS.md"):
         assert (agent / name).is_symlink()
         assert (agent / name).resolve() == (REPO / "omp" / name).resolve()
-    plain = agent / "skills" / "caveman"
-    assert plain.is_symlink() and plain.resolve() == (REPO / "skills" / "caveman").resolve()
+    plain = agent / "skills" / "poteto-workflows"
+    assert plain.is_symlink() and plain.resolve() == (REPO / "skills" / "poteto-workflows").resolve()
     copy = agent / "skills" / "create-harness"
     assert copy.is_dir() and not copy.is_symlink()
     assert (copy / "SKILL.md").read_text() == (REPO / "skills/create-harness/SKILL.omp.md").read_text()
@@ -122,7 +122,7 @@ def test_opencode_install_hides_skill_omp_md(sandbox):
     assert skill.is_dir() and not skill.is_symlink()
     assert not (skill / "SKILL.omp.md").exists()
     assert (skill / "SKILL.md").resolve() == (REPO / "skills/create-harness/SKILL.md").resolve()
-    plain = home / ".config/opencode/skills/caveman"
+    plain = home / ".config/opencode/skills/poteto-workflows"
     assert plain.is_symlink()
     # re-run replaces the farm cleanly
     run_installer(["bash", "install.sh"], home, agent)

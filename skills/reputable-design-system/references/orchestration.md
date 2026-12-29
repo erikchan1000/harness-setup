@@ -1,6 +1,13 @@
-# Orchestration recipe (as executed)
+# Orchestration recipe
 
-Artefacts of the originating Chartflow run, if reachable: `local://ds` (systems v2–v7, direction-A/B), `local://review` (rounds 1–6), `local://audit` (S01…S10, DIGEST.md), `local://refs`, `local://mobbin`, `local://changes`. Names below are generic.
+Persist intermediate artefacts in the conversation scratch directory (`<artifactDir>/scratch/`): `ds/` (`system-vN.md`, `direction-A.md`, `direction-B.md`), `review/` (`round-N.md`), `audit/` (`S01…S10`, `DIGEST.md`), `refs/`, `mobbin/`, `changes/`.
+
+## Model routing (Neon pin — mandatory)
+
+- Run **all design, visual critique, blind-review hillclimbing, architecture, and deep research on Neon**:
+  - In `invoke_subagent` and `run_workflow`: use **`inherit`** (tracks the main session's Neon model; never `flash` / `flash_lite` / Hydrogen / Helium for design, visual critique, or deep research, and never `model="pro"` / Carbon / flagship).
+  - In `/swarm`: call `swarm{action:"models"}` once at startup and pass the live **Neon** model slug explicitly to every design, architecture, research, and blind-review worker (never Flash/Hydrogen/Helium for design/critique, never Carbon/flagship).
+- Keep main-session-only MCP calls (`recraft`, `figma`) in the orchestrator; authorized subagents/workers may use `mobbin`, `paper`, `rive`, and `lottiefiles`.
 
 ## Steps
 
@@ -8,17 +15,17 @@ Artefacts of the originating Chartflow run, if reachable: `local://ds` (systems 
 
 1. **Inventory the mocks** (every screen/artboard; count them; note duplicates).
 2. **Export a sample**: first, middle and last artboard per page.
-3. **Parallel slice audits** against the playbook, one agent per slice. Score each screen 0–10 on hierarchy, restraint/copy, coherence, polish. Produce an **over-explaining ledger**: exact `before → after` strings per screen. Merge into `DIGEST.md` (ranked problems, with slice ids as evidence keys).
-4. **Parallel reference distillation via Mobbin**, one agent per group of brands (dev canon, labs, agents, fintech/infra) plus Mobbin pattern research (web-admin, mobile, brand/AI). Record coverage gaps.
+3. **Parallel slice audits** against the playbook, one Neon agent per slice. Score each screen 0–10 on hierarchy, restraint/copy, coherence, polish. Produce an **over-explaining ledger**: exact `before → after` strings per screen. Merge into `DIGEST.md` (ranked problems, with slice ids as evidence keys).
+4. **Parallel reference distillation via `mobbin` MCP**, one Neon agent per brand group (B2B/dev canon, AI labs, consumer mobile / cozy apps as applicable) plus Mobbin pattern research (web, mobile, brand). Record coverage gaps.
 5. **Extract current tokens** (colour, type, spacing, radius, motion) from code into one `current-ds.md`.
-6. **Two competing directions** by isolated deep-reasoners: *evolve* (keep what works) vs *break* (new identity). Same brief, no sight of each other.
-7. **Blinded review** of each direction with the rubric below.
-8. **Hillclimb**: pick the base, revise, new blind reviewer each round (v2 → v7 took six rounds). Rules for hillclimbing:
+6. **Two competing directions** by isolated `deep-reasoner` agents on Neon: *evolve* (keep what works) vs *break* (new identity). Same brief, no sight of each other.
+7. **Blinded review** of each direction (Neon reviewer) with the rubric below.
+8. **Hillclimb**: pick the base, revise, new blind Neon reviewer each round (v2 → v7 took six rounds in the originating run). Rules for hillclimbing:
    - Scores plateau when revisions add rules. **Shrink and fix contradictions instead of adding.**
    - Each round run a **number-consistency grep**: every width, count, cap and token that appears twice must agree (e.g. panel width = viewport − sidebar − inset; columns sum to lane width; phase subsets cover each checklist item exactly once; contrast table covers every token pair).
    - Fix blockers (wrong or inconsistent screens) before nits.
 9. **Per-file change maps**: for each code file, old → new tokens/components, phase, risk.
-10. **Paper (design-tool) mocks**: tokens first (variables), then **one agent per board**; the orchestrator screenshots and reviews every board against the 30-item checklist (`principles.md`). No agent runs builds.
+10. **Mocks & animated prototypes (`paper`, `recraft`, `rive`, `lottiefiles`)**: bind tokens first in `paper` MCP (variables), then **one agent per board**; generate vector/2D assets in the main session with `recraft` (and raster stills via `image-generator`); verify interactive `.riv` animations with `riv_critique` and `riv_preflight`. The orchestrator screenshots and reviews every board against the 30-item checklist (`principles.md`). No agent runs builds.
 
 ## Reviewer prompt (template)
 
@@ -48,7 +55,7 @@ Be adversarial. Do not praise without evidence. Quote the exact conflicting numb
 | 3 | Structural enforcement of "layout explains" | Prose cannot enter via the component API (no subtitle/eyebrow/helper props; closed enums; typed slots; gates) |
 | 4 | Reputable-company polish | Computed contrast, one radius ladder, elevation, motion tokens, tabular numerals, focus |
 | 5 | Distinctiveness | Recognisable by mechanism, not decoration; differs from nearest references |
-| 6 | Domain safety & accessibility | Clinical/regulated safety (here: patient strip, allergy line, evidence before AI accept, sign gate) + a11y |
+| 6 | Domain safety & accessibility | Product-defined safety lines (e.g. identity/context strip, critical warnings, confirmation before irreversible or AI-applied actions, legal/regulatory copy) + a11y |
 | 7 | Cross-surface fit | Web, touch, marketing share one token set and names |
 | 8 | Testability | Pass/fail from a screenshot; gates; fixtures; hard rules do not false-fail valid screens |
 | 9 | Migration feasibility | Phases, flags, exit bars, rollback, old → new map |

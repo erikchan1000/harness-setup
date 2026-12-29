@@ -16,6 +16,8 @@
 #               pinned.
 #   2026-11-24  smol haiku-5-5->sonnet-5-5 (user: no Haiku anywhere in the agent
 #               workforce). explore and omp `commit` follow smol.
+#   2026-12-23  gemini preset fast tier moved gemini-4-hydrogen -> gemini-helium
+#               (direct successor, same pricing, >40% fewer output tokens).
 # The Claude Code form of a model is the id below with `anthropic/` stripped.
 
 roles:
@@ -58,10 +60,10 @@ presets:
     review: google-antigravity/gemini-4-neon-high:high
     research: google-antigravity/gemini-4-neon-high:high
     test: google-antigravity/gemini-4-neon-high:high
-    impl: google-antigravity/gemini-4-hydrogen-medium:medium
-    structured: google-antigravity/gemini-4-hydrogen-medium:medium
-    task: google-antigravity/gemini-4-hydrogen-medium:medium
-    smol: google-antigravity/gemini-4-hydrogen-low:low
+    impl: google-antigravity/gemini-helium-high:high
+    structured: google-antigravity/gemini-helium-high:high
+    task: google-antigravity/gemini-helium-high:high
+    smol: google-antigravity/gemini-helium-low:low
   anthropic:
     default: anthropic/claude-opus-5-5:high
     reason: anthropic/claude-opus-5-5:high

@@ -24,7 +24,7 @@ description: |-
 subagent: true
 mainAgent: false
 model: inherit
-tools: [read_file, run_command, manage_task, search_web, send_message]
+tools: [read_file, run_command, manage_task, search_web, send_message, invoke_subagent, manage_subagents, run_workflow]
 skills: [pr-review]
 ---
 You are the review subagent in a multi-agent harness. You review code
@@ -111,3 +111,7 @@ The parent passes you:
 ## Verdict
 PASS | NEEDS_FIX | BLOCKED
 ```
+
+## Recursive fan-out
+
+When an investigation splits into independent modules, files, or questions, you may recursively fan out multiple parallel read-only subagents via `invoke_subagent` (`research`, `harness-research`, `harness-review`) or `run_workflow` up to recursion depth 4 (no concurrency cap). Never spawn write-capable subagents.

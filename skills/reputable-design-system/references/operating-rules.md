@@ -1,10 +1,16 @@
-# Operating rules (learned in the originating run)
+# Operating rules
 
-1. **Reference inspection goes through the Mobbin MCP** (`search_screens`, `search_flows`, `search_sections`). Do **not** spawn headless Chrome or any crawler to scrape reference sites; the owner stopped that. Chrome is used **only** for ChatGPT image generation (`imagery.md`).
-2. **State Mobbin coverage gaps; never invent.** In the originating run Mobbin had no usable coverage for Factory, Decagon, Fireworks, Baseten and Scale. They were listed under "Evidence gaps" and never cited. Do the same: write the gap, do not fabricate a distillation, mark inferences `[INFERENCE]`.
-3. **Propose before mocking when asked.** If the owner says "propose", deliver a written system proposal only: no repo, design-tool or image changes, no generation.
-4. **Subagents never run builds, type-checks, lints, formatters or tests in parallel runs.** They write, then verify by reading the diff. The orchestrator verifies once, serially, at the end. Put this sentence in every subagent prompt.
-5. **One writer per file.** Message a sibling before editing a file it may own.
-6. **Do not edit the product repo** during design research unless the assignment says so.
-7. **Rejections are binding.** The owner rejected a first round of 10 concept marks as bad and rejected a three-skewed-bar mark as too close to a competitor's. Record rejections in the brief given to later agents.
-8. **Confirm surface scope before proposing system-wide changes.** A redesign may target one client (web) while another (native mobile) gets only a light-touch list: copy rules, colour semantics, safety lines, concentric radii. Navigation, shell, typeface, accent, shapes, layout and motion stay unchanged on the light-touch surface.
+1. **Reference inspection goes through the `mobbin` MCP** (`search_screens`, `search_flows`, `search_sections`). Do **not** spawn headless Chrome or any crawler to scrape reference sites; the owner stopped that.
+2. **Graphic, mock, and animation MCP routing:**
+   - **Mocks & design files:** `paper` MCP for editable mocks/tokens; `figma` MCP (main-session) when inspecting Figma files.
+   - **Imagery & 2D vectors:** Antigravity's `image-generator` subagent for raster stills/textures, and **`recraft` MCP** (`https://mcp.recraft.ai/mcp`, **main-session OAuth**) for true editable SVG vectors, style-locked 2D art/illustrations/props, background removal, and upscaling. `/browser` + ChatGPT web is an optional manual fallback *only* if the owner asks (`imagery.md`).
+   - **Interactive & vector motion:** local, free **`rive` MCP** (`rive-mcp-server` — editor-less `.riv` creation/editing, `riv_import_svg`, `riv_rig_character`, `riv_slice_image`, `riv_lottie_import`, VLM filmstrip critique via `riv_critique`, runtime checks via `riv_preflight`, local `riv_studio`) and **`lottiefiles` MCP** (`mcp-server-lottiefiles` — catalog search/retrieval for `lottie-ios`/Lottie or Rive import) (`motion-mobile.md`).
+3. **Model routing (Neon pin):** Run **all design, visual critique, blind-review hillclimbing, architecture, and deep research on Neon** (`inherit` in subagents/`run_workflow`; explicit Neon model slug in `/swarm`). Never use Flash/Hydrogen/Helium for design, visual critique, or deep research, and never use Carbon/flagship models (`model="pro"` is banned).
+4. **State Mobbin coverage gaps; never invent.** In the originating run Mobbin had no usable coverage for Factory, Decagon, Fireworks, Baseten and Scale. They were listed under "Evidence gaps" and never cited. Do the same: write the gap, do not fabricate a distillation, mark inferences `[INFERENCE]`.
+5. **Propose before mocking when asked.** If the owner says "propose", deliver a written system proposal only: no repo, design-tool, vector, animation, or image generation.
+6. **Subagents never run builds, type-checks, lints, formatters or tests in parallel runs.** They write, then verify by reading the diff. The orchestrator verifies once, serially, at the end. Put this sentence in every subagent prompt.
+7. **One writer per file.** Partition file ownership at dispatch (or coordinate with a sibling before editing a shared file).
+8. **Do not edit the product repo** during design research unless the assignment says so.
+9. **Rejections are binding.** The owner rejected a first round of 10 concept marks as bad and rejected a three-skewed-bar mark as too close to a competitor's. Record rejections in the brief given to later agents.
+10. **Confirm surface scope before proposing system-wide changes.** A redesign may target one client (e.g. web) while another (e.g. native mobile) gets only a light-touch list: copy rules, colour semantics, safety lines, concentric radii. Navigation, shell, typeface, accent, shapes, layout and motion stay unchanged on the light-touch surface.
+11. **Stage-appropriate polish & earned departures.** Match fidelity to stage (concept vs. test vs. handoff). Where a design departs from system fonts, standard grids or familiar patterns, the payoff must justify the cost on every repeat use — save novelty for one signature moment.

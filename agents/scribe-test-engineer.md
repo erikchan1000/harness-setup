@@ -42,7 +42,6 @@ description: >-
 mode: subagent
 model: anthropic/claude-sonnet-5-5
 permission:
-  webfetch: deny
   task: deny
   todowrite: deny
   # No interactive prompts — a subagent question blocks its caller. Report.

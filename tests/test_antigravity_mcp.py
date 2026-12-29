@@ -29,11 +29,13 @@ def test_generated_mcp_config_has_no_secrets_or_unexpanded_vars():
     assert "sk-ant-" not in raw
     data = json.loads(raw)
     servers = data["mcpServers"]
-    assert set(servers) >= {
-        "cloudflare", "mobbin", "figma", "context7", "supermemory-docs",
-        "linear", "google-sheets", "paper", "brave-search", "comfy-cloud",
-        "cbinsights", "surplus-decisions", "supermemory",
+    assert set(servers) == {
+        "cloudflare", "context7", "supermemory-docs", "linear",
+        "google-sheets", "brave-search", "cbinsights", "recraft",
+        "surplus-decisions", "supermemory",
     }
+    assert servers["google-sheets"]["disabled"] is True
+    assert not (set(servers) & mcp_mod.PLUGIN_MANAGED_SERVERS)
     # Antigravity-only keys: no `type`, `oauth`, `enabled`, `$schema`.
     assert "$schema" not in data
     allowed = {"command", "args", "env", "cwd", "url", "headers", "disabled"}
@@ -47,11 +49,30 @@ def test_mcp_convert_drops_passthrough_env_and_wraps_file_secret():
             "figma": {"type": "local", "command": ["npx", "-y", "figma"], "env": {"FIGMA_API_KEY": "{env:FIGMA_API_KEY}"}},
             "brave-search": {"type": "local", "command": ["npx", "-y", "brave"], "environment": {"BRAVE_API_KEY": "{file:/secret}"}},
             "off": {"type": "remote", "url": "https://example.test", "enabled": False},
-        }
+        },
+        include_plugin_managed=True,
     )
     assert "env" not in converted["mcpServers"]["figma"]
     assert converted["mcpServers"]["brave-search"]["command"] == "antigravity/mcp-servers/brave_search.sh"
     assert converted["mcpServers"]["off"] == {"url": "https://example.test", "disabled": True}
+
+
+def test_mcp_convert_excludes_plugin_managed_and_disables_default_disabled():
+    converted = mcp_mod.convert(
+        {
+            "figma": {"type": "local", "command": ["npx", "-y", "figma"]},
+            "mobbin": {"type": "remote", "url": "https://api.mobbin.com/mcp"},
+            "paper": {"type": "remote", "url": "http://127.0.0.1:29979/mcp"},
+            "comfy-cloud": {"type": "remote", "url": "https://cloud.comfy.org/mcp"},
+            "google-sheets": {"type": "remote", "url": "https://sheetsmcp.googleapis.com/mcp/v1"},
+            "linear": {"type": "remote", "url": "https://mcp.linear.app/mcp"},
+        }
+    )
+    servers = converted["mcpServers"]
+    assert "linear" in servers
+    assert servers["google-sheets"] == {"url": "https://sheetsmcp.googleapis.com/mcp/v1", "disabled": True}
+    for name in ("figma", "mobbin", "paper", "comfy-cloud"):
+        assert name not in servers
 
 
 def test_surplus_decisions_mcp_rpc_initialize_and_list():

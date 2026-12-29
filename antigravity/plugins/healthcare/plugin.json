@@ -1,0 +1,7 @@
+{
+  "name": "healthcare",
+  "displayName": "Healthcare & Clinical Compliance",
+  "version": "1.0.0",
+  "description": "FHIR/EHR mapping, HIPAA security checklist, and home health OASIS charting skills.",
+  "disabled": true
+}

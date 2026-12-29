@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "paper": {
+      "url": "http://127.0.0.1:29979/mcp"
+    },
+    "figma": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "figma-developer-mcp",
+        "--stdio"
+      ]
+    },
+    "mobbin": {
+      "url": "https://api.mobbin.com/mcp"
+    }
+  }
+}

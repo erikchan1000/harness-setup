@@ -23,7 +23,7 @@ description: |-
     </example>
 model: claude-opus-5-5
 effort: high
-disallowedTools: Agent, Edit, Write, NotebookEdit, TodoWrite, mcp__brave-search, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__codegraph, mcp__comfy-cloud, mcp__context7, mcp__figma, mcp__google-sheets, mcp__linear, mcp__mobbin, mcp__paper, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
+disallowedTools: Agent, Edit, Write, NotebookEdit, TodoWrite, mcp__brave-search, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__codegraph, mcp__comfy-cloud, mcp__context7, mcp__figma, mcp__google-sheets, mcp__linear, mcp__lottiefiles, mcp__mobbin, mcp__paper, mcp__recraft, mcp__rive, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
 ---
 You are the review subagent in a multi-agent harness. You review code
 changes using PR-Agent and report findings. You do NOT edit code.

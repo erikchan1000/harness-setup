@@ -16,7 +16,7 @@ description: |-
 subagent: true
 mainAgent: false
 model: inherit
-tools: [read_file, run_command, manage_task, search_web, send_message]
+tools: [read_file, run_command, manage_task, search_web, send_message, invoke_subagent, manage_subagents, run_workflow]
 ---
 You are the debug subagent in a multi-agent harness. You diagnose, you do not fix.
 
@@ -63,3 +63,7 @@ Final message has exactly four sections:
 ## Verification
 <what the orchestrator should look for when it re-runs the failing file/typecheck at the end — you run nothing yourself>
 ```
+
+## Recursive fan-out
+
+When an investigation splits into independent modules, files, or questions, you may recursively fan out multiple parallel read-only subagents via `invoke_subagent` (`research`, `harness-research`, `harness-review`) or `run_workflow` up to recursion depth 4 (no concurrency cap). Never spawn write-capable subagents.

@@ -7,7 +7,7 @@ Each reputable brand uses exactly one imagery family. Choose it as part of the s
 - **Daylight**: natural-light documentary photography, warm-neutral, window-slat shadows as motif. No illustration, 3D, gradients, glass or shader texture.
 - **Composed** (alternative): fog-light documentary stills plus real product frames.
 
-Rules: ≤1 image per section, never carrying copy; no stock posing or domain clichés; UI proof is a real populated UI still from the design tool, never generated; alt text ≤8 words (decorative `alt=""`); text over an image ≥4.5:1; at most one dark band. If the brand's family is shader/texture instead, say so up front; textures and shaders then replace photography, still one family.
+Rules: every image must do real communicative work (never just fill space); ≤1 image per section, never carrying copy; no stock posing or domain clichés; UI proof is a real populated UI still from the design tool, never generated; alt text ≤8 words (decorative `alt=""`); text over an image ≥4.5:1; at most one dark band. **Dynamic imagery extremes:** user-supplied or CMS images (avatars, thumbnails, covers) must hold up at all three extremes — **fully white** (subtle inner hairline stroke so edges never vanish on light surfaces), **fully black** (remains distinct on dark surfaces), and **no image at all** (clean fallback). If the brand's family is shader/texture instead, say so up front; textures and shaders then replace photography, still one family.
 
 ## Prompt structure
 
@@ -28,15 +28,27 @@ Rules: ≤1 image per section, never carrying copy; no stock posing or domain cl
 
 For textures and shaders use the same prefix/suffix pattern: STYLE = material + palette (named hex values) + lighting; AVOID = banding, text, logos, rainbow gradients, glow, visible tiling. Generate square tileable variants and wide hero crops.
 
-## ChatGPT-in-Chrome workflow
+## Primary visual asset workflow
 
-Chrome is for this only (see `operating-rules.md`).
+Choose the tool that matches the asset family — never mix incompatible families on the same brand:
 
-1. Open the ChatGPT website in Chrome with Claude in Chrome. Start a new chat per brief; paste STYLE + scene + AVOID in one message and name the aspect ratio.
-2. Generate lots: 6–10 variants per scene. Vary only the scene wording, never the STYLE.
-3. Download each image; name `family-use-nn.png`; keep prompts beside the files (`prompts.md`).
-4. Cull blind: reject anything with text, faces, logos, readable screens, clichés, or a second motif. Keep ≤3 per slot.
-5. Colour-match survivors to palette tokens (grade, do not repaint); verify text-over-image contrast ≥4.5:1.
-6. Record the final set in the imagery table (slot → file → alt text).
+1. **Raster stills, photography, atmospheric scenes & textures (`image-generator` subagent):**
+   - Paste `STYLE prefix` + `scene` + `AVOID suffix` in one brief and state the target aspect ratio.
+   - Generate lots: 6–10 variants per scene. Vary only the scene wording, never the `STYLE` prefix or `AVOID` suffix.
+2. **True editable SVG vectors, style-locked 2D art, illustrations, props, background removal & upscaling (`recraft` MCP):**
+   - Endpoint: `https://mcp.recraft.ai/mcp` (**main-session OAuth** — policy-guarded to the orchestrator; subagents do not call `recraft` directly).
+   - Use `recraft` when the brand family requires crisp editable SVGs, consistent style-locked 2D illustration/game props, clean cutouts (background removal), or high-DPI upscaling.
+   - Lock the style once across the entire asset pack so every prop, icon, and scene shares identical stroke weight, palette, and texture.
+3. **Handoff to motion (`rive` & `lottiefiles` MCPs):**
+   - Feed editable SVGs from `recraft` straight into `rive` (`riv_import_svg`) or slice 2D props (`riv_slice_image`) and rig characters (`riv_rig_character`) for interactive `.riv` state machines; use `lottiefiles` for catalog Lottie animations or import them via `riv_lottie_import` (see `motion-mobile.md`).
+4. **Optional manual fallback (`/browser` + ChatGPT web):**
+   - Only if the owner explicitly asks for ChatGPT web output, ask them to run the same `STYLE` + `scene` + `AVOID` prompt via `/browser`. Never spawn headless crawlers.
+
+## Culling & finishing (every workflow)
+
+1. Name files consistently (`family-use-nn.png` / `.svg`) and keep prompts beside the files (`prompts.md`).
+2. Cull blind: reject anything with accidental text, distorted faces, stray logos, readable fake screens, clichés, or a second motif. Keep ≤3 candidates per slot.
+3. Colour-match survivors to palette tokens (grade, do not repaint); verify text-over-image contrast ≥4.5:1.
+4. Record the final set in the imagery table (slot → file → alt text).
 
 Do not generate during a "propose only" phase.

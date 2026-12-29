@@ -40,8 +40,12 @@ def assert_antigravity_layout(cfg: Path, cli: Path):
     agents_md = cfg / "AGENTS.md"
     assert agents_md.is_symlink() and agents_md.resolve() == (REPO / "antigravity" / "AGENTS.md").resolve()
 
-    plain = cfg / "skills" / "caveman"
-    assert plain.is_symlink() and plain.resolve() == (REPO / "skills" / "caveman").resolve()
+    plain = cfg / "skills" / "poteto-workflows"
+    assert plain.is_symlink() and plain.resolve() == (REPO / "skills" / "poteto-workflows").resolve()
+
+    for plugin in ("game-art", "design-ui", "mobile-ios", "healthcare", "supabase-pack", "quant"):
+        link = cfg / "plugins" / plugin
+        assert link.is_symlink() and link.resolve() == (REPO / "antigravity" / "plugins" / plugin).resolve(), plugin
 
     for adapted in ("create-harness", "pr-review", "reputable-design-system", "skill-creator", "skillsmp-discovery", "thermo-nuclear-code-quality-review"):
         copy = cfg / "skills" / adapted
@@ -144,16 +148,19 @@ def test_agy_plugin_validate_accepts_installed_bundle(sandbox):
     home, cfg, cli = sandbox
     run_installer(["bash", "antigravity/install.sh"], home, cfg, cli)
     (cfg / "plugin.json").write_text(
-        json.dumps({"name": "opencode-harness-test", "version": "1.0.0", "description": "Test"})
+        json.dumps({"name": "t", "version": "1.0.0", "description": "Test"})
     )
     (cfg / "rules").mkdir()
     (cfg / "rules" / "AGENTS.md").write_text((cfg / "AGENTS.md").read_text())
     proc = subprocess.run(["agy", "plugin", "validate", str(cfg), "--json"], capture_output=True, text=True)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     report = json.loads(proc.stdout)
-    assert report["components"]["agents"] == 14
-    assert report["components"]["skills"] == 13
-    assert report["components"]["mcpServers"] == 13
+    expected_agents = len(list((REPO / "antigravity" / "agents").glob("*.md")))
+    expected_skills = sum(1 for d in (REPO / "skills").iterdir() if d.is_dir())
+    expected_mcp = len(json.loads((REPO / "antigravity" / "mcp_config.json").read_text())["mcpServers"])
+    assert report["components"]["agents"] == expected_agents
+    assert report["components"]["skills"] == expected_skills
+    assert report["components"]["mcpServers"] == expected_mcp
     assert report["components"]["hooks"] == 2
     # Only the expected AGENTS.md root warning (since we also copied it to rules/) and optional logo note.
     non_root_warnings = [

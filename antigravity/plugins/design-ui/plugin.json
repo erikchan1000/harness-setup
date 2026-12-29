@@ -1,0 +1,7 @@
+{
+  "name": "design-ui",
+  "displayName": "Design & UI Tools",
+  "version": "1.0.0",
+  "description": "Paper, Figma, and Mobbin MCP servers for UI design inspection, prototyping, and pattern research.",
+  "disabled": true
+}

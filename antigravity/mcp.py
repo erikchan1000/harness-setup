@@ -65,6 +65,18 @@ EXTRA_SERVERS: dict[str, dict[str, Any]] = {
     },
 }
 
+# Niche MCP servers scoped into disabled-by-default Antigravity plugins under
+# antigravity/plugins/<name>/mcp_config.json so global sessions stay lean.
+PLUGIN_MANAGED_SERVERS: frozenset[str] = frozenset({
+    "blender", "rive", "rive-editor", "lottiefiles", "comfy-cloud",
+    "paper", "figma", "mobbin", "supabase",
+})
+
+# Core-config servers that default to disabled until enabled explicitly.
+DEFAULT_DISABLED_SERVERS: frozenset[str] = frozenset({
+    "google-sheets",
+})
+
 
 def _convert_env(name: str, env_map: dict[str, Any]) -> dict[str, str]:
     out: dict[str, str] = {}
@@ -141,11 +153,18 @@ def _server(name: str, cfg: Any) -> dict[str, Any]:
     return out
 
 
-def convert(opencode_mcp: dict[str, Any]) -> dict[str, Any]:
+def convert(opencode_mcp: dict[str, Any], *, include_plugin_managed: bool = False) -> dict[str, Any]:
     """Return the Antigravity mcp_config.json document for an opencode `mcp` block."""
-    servers: dict[str, Any] = {name: _server(name, cfg) for name, cfg in opencode_mcp.items()}
+    servers: dict[str, Any] = {}
+    for name, cfg in opencode_mcp.items():
+        if not include_plugin_managed and name in PLUGIN_MANAGED_SERVERS:
+            continue
+        entry = _server(name, cfg)
+        if name in DEFAULT_DISABLED_SERVERS:
+            entry["disabled"] = True
+        servers[name] = entry
     for name, cfg in EXTRA_SERVERS.items():
-        if name not in servers:
+        if name not in servers and (include_plugin_managed or name not in PLUGIN_MANAGED_SERVERS):
             servers[name] = copy.deepcopy(cfg)
     return {"mcpServers": servers}
 

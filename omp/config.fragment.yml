@@ -37,14 +37,14 @@ modelPresets:
       review: google-antigravity/gemini-4-neon-high:high
       research: google-antigravity/gemini-4-neon-high:high
       test: google-antigravity/gemini-4-neon-high:high
-      impl: google-antigravity/gemini-4-hydrogen-medium:medium
-      structured: google-antigravity/gemini-4-hydrogen-medium:medium
-      task: google-antigravity/gemini-4-hydrogen-medium:medium
-      smol: google-antigravity/gemini-4-hydrogen-low:low
+      impl: google-antigravity/gemini-helium-high:high
+      structured: google-antigravity/gemini-helium-high:high
+      task: google-antigravity/gemini-helium-high:high
+      smol: google-antigravity/gemini-helium-low:low
       slow: google-antigravity/gemini-4-neon-high:high
       plan: google-antigravity/gemini-4-neon-high:high
       advisor: google-antigravity/gemini-4-neon-high:high
-      commit: google-antigravity/gemini-4-hydrogen-low:low
+      commit: google-antigravity/gemini-helium-low:low
   anthropic:
     modelRoles:
       default: anthropic/claude-opus-5-5:high

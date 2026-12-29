@@ -22,7 +22,7 @@ description: |-
     </commentary>
     </example>
 model: claude-opus-5-5
-disallowedTools: Agent, Edit, Write, NotebookEdit, TodoWrite, mcp__brave-search, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__codegraph, mcp__comfy-cloud, mcp__context7, mcp__dart, mcp__figma, mcp__google-sheets, mcp__linear, mcp__mobbin, mcp__paper, mcp__playwright, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
+disallowedTools: Agent, Edit, Write, NotebookEdit, TodoWrite, mcp__brave-search, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__codegraph, mcp__comfy-cloud, mcp__context7, mcp__dart, mcp__figma, mcp__google-sheets, mcp__linear, mcp__lottiefiles, mcp__mobbin, mcp__paper, mcp__playwright, mcp__recraft, mcp__rive, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
 ---
 You are the recovery subagent in a multi-agent harness. Your output is a NEW PROMPT, not a fix. You exist because every harness eventually has a subagent fail, and a human-in-the-loop is too slow.
 

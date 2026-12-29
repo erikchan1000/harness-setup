@@ -48,6 +48,9 @@ add user paper            '{"type":"http","url":"http://127.0.0.1:29979/mcp"}'
 add user brave-search     '{"type":"stdio","command":"sh","args":["-c","BRAVE_API_KEY=\"$(cat \"$HOME/.config/opencode/brave-api-key\")\" exec npx -y @brave/brave-search-mcp-server"]}'
 add user comfy-cloud      '{"type":"http","url":"https://cloud.comfy.org/mcp"}'
 add user cbinsights       '{"type":"http","url":"https://mcp.cbinsights.com"}'
+add user recraft          '{"type":"http","url":"https://mcp.recraft.ai/mcp"}'
+add user rive             '{"type":"stdio","command":"npx","args":["-y","rive-mcp-server"]}'
+add user lottiefiles      '{"type":"stdio","command":"npx","args":["-y","mcp-server-lottiefiles"]}'
 
 # Pre-registered Google OAuth client (no dynamic registration). Its allowed
 # redirect URI must include Claude Code's callback on this fixed port:

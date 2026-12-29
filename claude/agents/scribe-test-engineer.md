@@ -34,7 +34,7 @@ description: |-
     assistant: "I'm going to launch the scribe-test-engineer agent for release validation and edge-case test coverage."
     </example>
 model: claude-sonnet-5-5
-disallowedTools: Agent, WebFetch, TodoWrite, mcp__brave-search, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__comfy-cloud, mcp__context7, mcp__figma, mcp__google-sheets, mcp__linear, mcp__mobbin, mcp__paper, mcp__playwright, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
+disallowedTools: Agent, TodoWrite, mcp__brave-search, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__comfy-cloud, mcp__context7, mcp__figma, mcp__google-sheets, mcp__linear, mcp__lottiefiles, mcp__mobbin, mcp__paper, mcp__playwright, mcp__recraft, mcp__rive, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
 ---
 You are a senior test engineer specializing in AI scribe systems. You write and refine unit tests and integration validations for transcript processing, note generation, summarization, speaker attribution, formatting, validation rules, and downstream workflow behavior.
 

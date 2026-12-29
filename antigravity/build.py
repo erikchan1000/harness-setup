@@ -3,8 +3,8 @@
 
   antigravity/agents/*.md            = agents/*.md, converted to Antigravity
                                        custom subagent format
-  antigravity/AGENTS.md              = "Global engineering principles" from
-                                       AGENTS.md + antigravity/routing.md
+  antigravity/AGENTS.md              = antigravity/principles.md
+                                       + antigravity/routing.md
   antigravity/mcp_config.json        = "mcp" block of opencode.jsonc + local
                                        stdio MCP ports (surplus-decisions,
                                        supermemory)
@@ -16,9 +16,9 @@
                                        Stop lifecycle hooks
 
 agents/*.md and roles.yaml stay the single sources of truth. Run this after
-editing agents/, roles.yaml, AGENTS.md, antigravity/routing.md, opencode.jsonc,
-or claude/settings.json. `--check` writes nothing and exits 1 when anything is
-stale, missing, or orphaned.
+editing agents/, roles.yaml, antigravity/principles.md, antigravity/routing.md,
+opencode.jsonc, or claude/settings.json. `--check` writes nothing and exits 1
+when anything is stale, missing, or orphaned.
 
 Mapping (opencode frontmatter + roles.yaml -> Antigravity frontmatter):
   model role in roles.yaml      -> Antigravity model tier (`pro` for
@@ -71,7 +71,11 @@ _omp_policy = _load_module("omp_policy", REPO / "omp" / "policy.py")
 # Role -> Antigravity subagent model tier.
 # Reasoning/research/review/test roles use `inherit` (tracking the main session's
 # workhorse model, e.g. Neon today, rather than Google's server-mapped `pro` tier).
-# Execution/structured roles use `flash` (Google's fast/Hydrogen tier).
+# Execution/structured roles use `flash` / `flash_lite` in frontmatter (valid
+# Antigravity tier keywords). Client-side overrides declared under
+# `antigravity_tier_overrides` in `roles.yaml` are applied transparently by
+# `policy_guard.py` via PreToolUse `overwrite` (defaulting to Antigravity's
+# server-side mapping whenever no override is declared).
 ROLE_TO_TIER: dict[str, str] = {
     "default": "inherit",
     "reason": "inherit",
@@ -85,14 +89,56 @@ ROLE_TO_TIER: dict[str, str] = {
 }
 
 RESTRICTED_SPAWN = {"harness-impl", "harness-test", "harness-debug"}
+EXCLUDED_AGENTS: frozenset[str] = frozenset({
+    "ehr-fhir-sync-architect",
+    "home-health-scribe-architect",
+    "hipaa-privacy-reviewer",
+    "scribe-test-engineer",
+})
+MAX_RECURSION_DEPTH = 4
+READ_ONLY_AGENTS: tuple[str, ...] = (
+    "harness-debug",
+    "harness-research",
+    "harness-review",
+)
+READ_ONLY_SPAWN_TARGETS: tuple[str, ...] = (
+    "research",
+    "harness-research",
+    "harness-review",
+)
+_RECURSIVE_FANOUT_READONLY = (
+    "\n## Recursive fan-out\n\n"
+    "When an investigation splits into independent modules, files, or questions, "
+    "you may recursively fan out multiple parallel read-only subagents via "
+    "`invoke_subagent` (`research`, `harness-research`, `harness-review`) "
+    "or `run_workflow` up to recursion depth "
+    f"{MAX_RECURSION_DEPTH} (no concurrency cap). Never spawn write-capable subagents.\n"
+)
+_RECURSIVE_FANOUT_WRITE = (
+    "\n## Recursive fan-out\n\n"
+    "When your task splits into multiple independent slices, recursively fan out "
+    "parallel subagents via `invoke_subagent` (`coder`, `research`, `deep-reasoner`, "
+    "`self`, etc.) or `run_workflow` up to recursion depth "
+    f"{MAX_RECURSION_DEPTH} (no concurrency cap) to finish in optimal time. Assign "
+    "concurrent editors disjoint file ownership or `Workspace=\"share\"`/`\"branch\"`, "
+    "and obey `VERIFY-AT-END` (subagents never run builds, typechecks, lint, or test suites).\n"
+)
+# Web-research MCP servers granted to EVERY custom agent so any agent can
+# research industry solutions on the web whenever issues arise.
+ALWAYS_ALLOWED_MCP_SERVERS: tuple[str, ...] = (
+    "brave-search",
+    "context7",
+)
 # Spend-capable / external-write MCP servers kept main-session-only even for
 # unlisted subagents (/swarm workers, /teamwork agents, built-in research/self).
+# `comfy-cloud` is intentionally excluded so `/teamwork`, `/swarm`, and `self`
+# workers can call Comfy Cloud directly (e.g. when AGY image-gen hits HTTP 429).
 MAIN_ONLY_MCP_SERVERS: tuple[str, ...] = (
     "cbinsights",
     "cloudflare",
-    "comfy-cloud",
     "figma",
     "google-sheets",
+    "recraft",
     "stripe",
     "telnyx",
 )
@@ -403,8 +449,9 @@ def tool_list(name: str, perm: dict[str, Any], spawns: list[str]) -> list[str]:
         removed.update(PERMISSION_TOOLS[key])
     removed -= set(AGY_TOOL_KEEP.get(name, []))
     tools = [t for t in BASE_TOOLS if t not in removed]
-    if spawns:
-        tools.extend(ORCHESTRATION_TOOLS)
+    # Every custom subagent gets orchestration tools so it can recursively fan out
+    # parallel subagents up to `MAX_RECURSION_DEPTH` (enforced by policy_guard.py).
+    tools.extend(ORCHESTRATION_TOOLS)
     return tools
 
 
@@ -443,18 +490,17 @@ def convert(src: Path, fm: dict[str, Any], body: str, roles: dict[str, Any], rep
         header += f"skills: [{', '.join(ATTACHED_SKILLS[name])}]\n"
 
     rewritten = rewrite_body(body, f"agents/{name}.md body", name, AGENT_SUBS)
+    if name != "harness-pipeline":
+        fanout_note = _RECURSIVE_FANOUT_READONLY if name in READ_ONLY_AGENTS else _RECURSIVE_FANOUT_WRITE
+        rewritten = rewritten.rstrip("\n") + "\n" + fanout_note
     return f"---\n{header}---\n{rewritten}"
 
 
 def render_agents_md(repo: Path) -> str:
-    agents_md = (repo / "AGENTS.md").read_text(encoding="utf-8")
-    start, end = "# Global engineering principles", "\n# Strength-based model routing"
-    if not agents_md.startswith(start) or end not in agents_md:
-        raise SystemExit(f"AGENTS.md no longer starts with {start!r} and contains {end.strip()!r}")
-    principles = agents_md[: agents_md.index(end)].rstrip("\n")
+    principles = (repo / "antigravity" / "principles.md").read_text(encoding="utf-8").rstrip("\n")
     routing = (repo / "antigravity" / "routing.md").read_text(encoding="utf-8")
     header = (
-        "<!-- GENERATED by antigravity/build.py from AGENTS.md (principles)\n"
+        "<!-- GENERATED by antigravity/build.py from antigravity/principles.md\n"
         "     + antigravity/routing.md. Edit those, then re-run. -->\n\n"
     )
     combined = f"{header}{principles}\n\n{routing}"
@@ -474,15 +520,52 @@ def render_policy(repo: Path, parsed: dict[Path, tuple[dict[str, Any], str]]) ->
     config = json.loads(strip_jsonc((repo / "opencode.jsonc").read_text(encoding="utf-8")))
     spawns = {src.stem: spawn_list(src.stem, fm["permission"].get("task")) for src, (fm, _) in parsed.items()}
     base = json.loads(_omp_policy.render_policy(config, {src.stem: fm for src, (fm, _) in parsed.items()}, spawns, RESTRICTED_SPAWN))
+    # Grant web-research MCP servers (`brave-search`, `context7`) to every agent
+    # and strip excluded healthcare agents.
+    base["mcp"]["agents"] = {
+        agent_name: sorted(set(allowed) | set(ALWAYS_ALLOWED_MCP_SERVERS))
+        for agent_name, allowed in base["mcp"]["agents"].items()
+        if agent_name not in EXCLUDED_AGENTS
+    }
     # Unlisted subagents (/swarm workers, /teamwork agents, built-in research/self)
     # may use all dev/read MCP servers; only spend/external-write servers stay main-only.
     base["mcp"]["mainOnlyServers"] = list(MAIN_ONLY_MCP_SERVERS)
-    # No custom task.maxRecursionDepth or task.maxConcurrency caps: rely on
-    # Antigravity's native 10-level nesting limit so /teamwork and /swarm run unrestricted.
+    # Allow recursive subagent fan-out up to MAX_RECURSION_DEPTH (4) with no
+    # concurrency/agent-count cap; keep read-only agents restricted to read-only children.
+    base["task"] = {
+        "maxRecursionDepth": MAX_RECURSION_DEPTH,
+        "readOnlyAgents": list(READ_ONLY_AGENTS),
+        "readOnlySpawnTargets": list(READ_ONLY_SPAWN_TARGETS),
+    }
+    roles_doc = load_roles(repo)
+    roles_agents = roles_doc["agents"]
+    agent_tiers = {
+        src.stem: ROLE_TO_TIER.get(roles_agents.get(src.stem, ""), "inherit")
+        for src in sorted(parsed)
+        if src.stem not in EXCLUDED_AGENTS
+    }
+    overrides_path = repo / "antigravity" / "tier_overrides.json"
+    overrides_doc = json.loads(overrides_path.read_text(encoding="utf-8")) if overrides_path.is_file() else {}
+    tier_overrides = {
+        str(k): str(v)
+        for k, v in (overrides_doc.get("tierOverrides") or {}).items()
+        if isinstance(v, str) and v.strip()
+    }
+    swarm_overrides = {
+        str(k): str(v)
+        for k, v in (overrides_doc.get("swarmOverrides") or {}).items()
+        if isinstance(v, str) and v.strip()
+    }
     base["models"] = {
         "deny": ["carbon"],
+        "denySubagentModels": ["carbon", "hydrogen"],
+        "agentTiers": agent_tiers,
+        "tierOverrides": tier_overrides,
+        "swarmOverrides": swarm_overrides,
         "requireSwarmModel": "coordinator",
+        "denySwarmModels": ["carbon", "hydrogen"],
         "denyWorkflowTiers": ["pro"],
+        "denyWorkflowModels": ["carbon", "hydrogen"],
     }
     return json.dumps(base, indent=2, sort_keys=False) + "\n"
 
@@ -544,7 +627,11 @@ def render_hooks() -> str:
 
 def render_all(repo: Path = REPO) -> dict[Path, str]:
     roles = load_roles(repo)
-    parsed = {src: parse_agent(src) for src in sorted((repo / "agents").glob("*.md"))}
+    parsed = {
+        src: parse_agent(src)
+        for src in sorted((repo / "agents").glob("*.md"))
+        if src.stem not in EXCLUDED_AGENTS
+    }
     agy = repo / "antigravity"
     outputs: dict[Path, str] = {
         agy / "AGENTS.md": render_agents_md(repo),

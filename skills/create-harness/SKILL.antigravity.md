@@ -1,17 +1,6 @@
 ---
 name: create-harness
-description: >-
-  This skill should be used when building a multi-subagent harness for
-  complex, multi-step tasks. It defines a role-based roster (research,
-  prompt-author, pipeline runner, implementation, test, debug, review,
-  recovery), a five-phase orchestration loop, push-based scheduling in which
-  finished work releases its own dependents, just-in-time prompt generation,
-  serial end-of-run verification, and two-tier failure recovery. Use when
-  the task decomposes into research, fix, and verify steps, when failures
-  are recoverable, or when the user mentions building a harness,
-  orchestrating subagents, decomposing a large feature into parallel
-  research + implementation + verification, or asks to "find bugs /
-  improvement areas and fix them" across a codebase.
+description: Multi-subagent harness for research -> fix -> verify tasks using run_workflow, role rosters, and serial verification. Use when building a harness or orchestrating parallel bug-fix workflows.
 ---
 
 # Create Harness (Antigravity)
@@ -55,9 +44,9 @@ single-file edits, known fixes, or quick exploration (use built-in `research`).
 | Warm retry | In `run_workflow`, stateful `a = agent(...)` then `await a(retry_prompt)`. Outside `run_workflow`, `send_message(Recipient="<conversationId>", Message="...")`. |
 | Audit transcript | Read `<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript.jsonl` (`transcript_full.jsonl` when truncated), or `await trajectory(...)` in `run_workflow`. |
 | Isolation | `workspace="branch"` (isolated clone) or `workspace="share"` (shared worktree). |
-| Nesting & concurrency | No custom depth or concurrency cap (relies on Antigravity's native 10-level nesting limit so `/teamwork`, `/swarm`, and wide DAG waves run unrestricted). |
+| Nesting & concurrency | Recursive fan-out up to **depth 3** (`task.maxRecursionDepth: 3` in `policy.json`) with **no concurrency or agent-count cap**; every custom subagent has `invoke_subagent`, `manage_subagents`, and `run_workflow` (`/teamwork` shell frames `teamwork`/`teamwork_orchestrator` are transparent to depth accounting; read-only agents may only spawn read-only subagents). |
 | Plan approval | `write_file` at `<artifactDir>/<slug>-plan.md` with `ArtifactMetadata={"UserFacing": true, "RequestFeedback": true, "Summary": "..."}`. |
-| Spawn, model & MCP guard | `~/.gemini/config/hooks.json` (`policy_guard.py`, `PreToolUse` on `run_command`, `invoke_subagent`, `run_workflow`, `swarm`, `call_mcp_tool`, `list_resources`, `read_resource`, plus `PreInvocation`) allows only `harness-pipeline` to spawn `harness-impl`/`harness-test`/`harness-debug`, blocks Carbon models and `model="pro"` in workflows, requires explicit `model` on coordinator `swarm add` (while letting `/swarm` workers omit it for helpers), enforces per-agent MCP allowlists on named harness agents, and allows dev/read MCP servers in `/swarm`, `/teamwork`, and built-in subagents (keeping spend/external-write servers main-only). |
+| Spawn, model & MCP guard | `~/.gemini/config/hooks.json` (`policy_guard.py`, `PreToolUse` on `run_command`, `invoke_subagent`, `run_workflow`, `swarm`, `call_mcp_tool`, `list_resources`, `read_resource`, plus `PreInvocation`) enforces `maxRecursionDepth: 3` (with zero concurrency cap), keeps read-only subagents restricted to read-only children, allows only `harness-pipeline` to spawn `harness-impl`/`harness-test`/`harness-debug`, blocks Carbon models and `model="pro"` in workflows, requires explicit `model` on coordinator `swarm add` (while letting `/swarm` workers omit it for helpers), enforces per-agent MCP allowlists on named harness agents, and allows dev/read MCP servers in `/swarm`, `/teamwork`, and built-in subagents (keeping spend/external-write servers main-only). |
 | Bundled fallbacks | `research` (read-only search), `self` (full config), `image-generator`. |
 | Scratch files | `<artifactDir>/scratch/` (prompts, `pipelines.json`, research JSONs). |
 | Scripts, schemas & templates | `~/.gemini/config/skills/create-harness/{scripts/build_pipelines.py,schemas/*.schema.json,templates/*.md}`. |
@@ -68,7 +57,7 @@ single-file edits, known fixes, or quick exploration (use built-in `research`).
 
 ### Roster and roles
 
-Role pins live in `roles.yaml` and map to Antigravity abstract tiers (`inherit` for workhorse/Neon roles, `flash` for fast/Hydrogen roles) via `./install.sh --antigravity`.
+Role pins live in `roles.yaml` and map to Antigravity tiers (`inherit` for workhorse/Neon roles; fast-tier agents require explicit `Model="Gemini Helium (High)"` on `invoke_subagent`, enforced by `policy_guard.py`) via `./install.sh --antigravity`.
 
 | Agent | Role | Tier | Spawned by | Output schema | Purpose |
 |-------|------|------|------------|---------------|---------|
@@ -96,6 +85,12 @@ releases its dependents immediately.
   (`waves[].findings[]`, where `depends_on` includes explicit deps and
   file-conflict edges). Gate each finding on `asyncio.Event`s for its upstream
   dependencies with no fixed runner concurrency cap (size fan-out to the DAG).
+- **Maximize width on independent work.** Prefer fine-grained, file-disjoint
+  shards (1 agent per independent file, screen, module, or asset family —
+  typically 6–15+ concurrent non-compiling agents) over coarse mega-workers;
+  any worker owning >3 independent subtasks may recursively fan out up to depth
+  3 (`task.maxRecursionDepth: 3`). Keep local builds/typechecks/tests strictly
+  serial (`concurrency = 1`) in Verify so RAM never thrashes.
 - **Batch fan-out.** Use `parallel(items, fn)` in `run_workflow` for Phase 1
   research and independent batches.
 - **Reactive wakeup.** Outside `run_workflow`, stop calling tools after

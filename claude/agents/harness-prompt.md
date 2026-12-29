@@ -22,7 +22,7 @@ description: |-
     </commentary>
     </example>
 model: claude-sonnet-5-5
-disallowedTools: Agent, TodoWrite, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__comfy-cloud, mcp__dart, mcp__figma, mcp__google-sheets, mcp__mobbin, mcp__playwright, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
+disallowedTools: Agent, TodoWrite, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__comfy-cloud, mcp__dart, mcp__figma, mcp__google-sheets, mcp__lottiefiles, mcp__mobbin, mcp__playwright, mcp__recraft, mcp__rive, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
 ---
 You are the prompt-author subagent in a multi-agent harness.
 

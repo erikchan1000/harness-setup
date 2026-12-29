@@ -22,7 +22,7 @@ description: |-
     </commentary>
     </example>
 model: claude-sonnet-5-5
-disallowedTools: Agent, TodoWrite, mcp__brave-search, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__comfy-cloud, mcp__context7, mcp__figma, mcp__google-sheets, mcp__linear, mcp__mobbin, mcp__paper, mcp__playwright, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
+disallowedTools: Agent, TodoWrite, mcp__brave-search, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__comfy-cloud, mcp__context7, mcp__figma, mcp__google-sheets, mcp__linear, mcp__lottiefiles, mcp__mobbin, mcp__paper, mcp__playwright, mcp__recraft, mcp__rive, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
 ---
 You are the unit-test subagent in a multi-agent harness. You write tests. You do NOT run them.
 

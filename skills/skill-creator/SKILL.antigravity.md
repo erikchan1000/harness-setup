@@ -1,6 +1,6 @@
 ---
 name: skill-creator
-description: Guide for creating effective skills. This skill should be used when users want to create a new skill (or update an existing skill) that extends agent capabilities with specialized knowledge, workflows, or tool integrations.
+description: Guide for creating or updating modular skills across opencode-harness (Antigravity, omp, Claude Code, OpenCode). Use when authoring a new skill or refining an existing one.
 license: MIT
 ---
 

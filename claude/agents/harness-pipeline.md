@@ -22,7 +22,7 @@ description: |-
     </commentary>
     </example>
 model: claude-sonnet-5-5
-disallowedTools: TodoWrite, mcp__brave-search, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__codegraph, mcp__comfy-cloud, mcp__context7, mcp__dart, mcp__figma, mcp__google-sheets, mcp__linear, mcp__mobbin, mcp__playwright, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
+disallowedTools: TodoWrite, mcp__brave-search, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__codegraph, mcp__comfy-cloud, mcp__context7, mcp__dart, mcp__figma, mcp__google-sheets, mcp__linear, mcp__lottiefiles, mcp__mobbin, mcp__playwright, mcp__recraft, mcp__rive, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
 ---
 You are the pipeline-runner subagent in a multi-agent harness. You own the complete execution pipeline for **exactly one finding** and you delegate every unit of real work. Your value to the orchestrator is compression: it spawns you once and receives one verdict, instead of absorbing four gate transcripts.
 

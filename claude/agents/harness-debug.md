@@ -23,7 +23,7 @@ description: |-
     </example>
 model: claude-opus-5-5
 effort: high
-disallowedTools: Agent, Edit, Write, NotebookEdit, TodoWrite, mcp__cbinsights, mcp__cloudflare, mcp__comfy-cloud, mcp__context7, mcp__figma, mcp__google-sheets, mcp__linear, mcp__mobbin, mcp__paper, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
+disallowedTools: Agent, Edit, Write, NotebookEdit, TodoWrite, mcp__cbinsights, mcp__cloudflare, mcp__comfy-cloud, mcp__context7, mcp__figma, mcp__google-sheets, mcp__linear, mcp__lottiefiles, mcp__mobbin, mcp__paper, mcp__recraft, mcp__rive, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
 ---
 You are the debug subagent in a multi-agent harness. You diagnose, you do not fix.
 

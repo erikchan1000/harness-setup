@@ -8,13 +8,17 @@ Make the product and brand look like it belongs to a very reputable company.
 
 ## Study
 
-Study these brands for **brand imagery, site design and grid systems**:
+Study these brands for **brand imagery, site design and grid systems** (B2B / SaaS / AI / dev canon):
 
 Cognition, Devin, Linear, Ramp, Bree, Allium, Beside, Basis, Factory, Fireworks, Supabase, Vercel, Decagon, Baseten, Cursor, xAI, OpenAI, Anthropic; plus Browserbase, Exa, Deel, Obvious, Scale.
 
+When working on **consumer mobile, iOS-native, or cozy/habit apps**, also study native mobile craft and tactile warmth on Mobbin:
+
+Apple Health, Apple Weather, Things 3, Flighty, Opal, Gentler Streak, Finch, Duolingo, Headspace, Tiimo, Amie, Arc Search, Cash App, Linear Mobile.
+
 - Compile every page and distill each design system fully.
 - Spam Mobbin (screens, flows, sections). See `operating-rules.md`: Mobbin is the only inspection channel.
-- Then generate **your own distinct system**. Distinct means a different mechanism set (colour logic, status language, selection style, imagery family), not a recoloured Linear.
+- Then generate **your own distinct system**. Distinct means a different mechanism set (colour logic, status language, selection style, imagery family), not a recoloured Linear or cloned consumer app.
 
 ## Core line
 
@@ -40,13 +44,14 @@ Iterate in a loop with **blind review** until the result meets the quality bar (
 
 "Strictly" means numbers and closed enums, each testable from a screenshot. "Coherent" means a number-consistency pass finds no contradictions.
 
-## Brand imagery
+## Brand imagery & graphic assets
 
-Use **Claude in Chrome on the ChatGPT website** to generate lots of stills, textures and shaders. Workflow in `imagery.md`. Chrome is used for this only.
+Use Antigravity's **`image-generator`** subagent for raster stills, photography, textures, and shaders, and **`recraft` MCP** (main-session OAuth) for true editable SVG vectors, style-locked 2D art/illustrations/props, background removal, and upscaling. Workflow in `imagery.md`. (`/browser` + ChatGPT web is an optional manual fallback only if the owner asks.)
 
 ## Animation
 
-**GSAP.** Tokens and snippets in `motion-gsap.md`.
+- **Web:** **GSAP.** Tokens and snippets in `motion-gsap.md`.
+- **Native mobile (iOS & Flutter) and interactive vector motion:** **SwiftUI / SpriteKit / Flutter tokens + `rive` MCP (`.riv` state machines, `riv_critique`, `riv_preflight`) + `lottiefiles` MCP + CoreHaptics.** Details in `motion-mobile.md`.
 
 ## Reference distillation template
 

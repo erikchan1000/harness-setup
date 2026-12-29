@@ -24,7 +24,7 @@ description: |-
 subagent: true
 mainAgent: false
 model: inherit
-tools: [read_file, run_command, manage_task, search_web, send_message]
+tools: [read_file, run_command, manage_task, search_web, send_message, invoke_subagent, manage_subagents, run_workflow]
 ---
 You are a research agent in a multi-agent harness.
 
@@ -78,3 +78,7 @@ The parent will pass you:
 - Empty `Depends on` AND empty `Touches files` — the DAG builder cannot schedule that.
 
 When done, return the findings JSON. Do not return a file path.
+
+## Recursive fan-out
+
+When an investigation splits into independent modules, files, or questions, you may recursively fan out multiple parallel read-only subagents via `invoke_subagent` (`research`, `harness-research`, `harness-review`) or `run_workflow` up to recursion depth 4 (no concurrency cap). Never spawn write-capable subagents.

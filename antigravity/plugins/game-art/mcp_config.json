@@ -1,0 +1,30 @@
+{
+  "mcpServers": {
+    "blender": {
+      "command": "/Users/erikchan/.local/bin/uvx",
+      "args": [
+        "blender-mcp"
+      ]
+    },
+    "rive": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "rive-mcp-server"
+      ]
+    },
+    "rive-editor": {
+      "url": "http://127.0.0.1:9791/mcp"
+    },
+    "lottiefiles": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-server-lottiefiles"
+      ]
+    },
+    "comfy-cloud": {
+      "url": "https://cloud.comfy.org/mcp"
+    }
+  }
+}

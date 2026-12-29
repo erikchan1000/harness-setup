@@ -1,6 +1,13 @@
-# Motion with GSAP
+# Motion with GSAP (CSS-first, lazy-loaded)
 
 Principle: **motion confirms, it does not perform.** Product UI ≤ 280–300 ms. All durations and easings are tokens; literals are linted.
+
+## Bundle-budget & CSS-first gate
+
+GSAP (now 100% free via Webflow including `Flip`, `ScrollTrigger`, `CustomEase`, and `SplitText`) adds ~24 kB gz core (~30+ kB gz with `Flip`).
+- **Default (0 kB JS):** Handle routine popovers, dialogs, drawers, hover/press states, and simple accordions in pure CSS (`@starting-style`, `transition-behavior: allow-discrete`, `grid-template-rows: 0fr -> 1fr`).
+- **Lazy GSAP (`next/dynamic` only):** Never statically import GSAP in shared app shells or layouts on budget-gated web apps. Load dynamically only for `Flip` layout transitions (day-focus expansion, drag-reparent settles, tab underline glides), multi-step triage row-clear choreography, or marketing `ScrollTrigger` reveals.
+- **Always `clearProps: "transform"`** on completion of entrance/layout tweens so residual `transform` matrices never trap fixed/sticky descendants or create stacking-context bugs.
 
 ## Tokens (from Daylight §9; tune per brand, keep the structure)
 

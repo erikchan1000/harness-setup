@@ -12,9 +12,12 @@
       "figma",
       "google-sheets",
       "linear",
+      "lottiefiles",
       "mobbin",
       "paper",
       "playwright",
+      "recraft",
+      "rive",
       "stripe",
       "supermemory-docs",
       "telnyx"
@@ -25,7 +28,9 @@
         "codegraph",
         "context7",
         "dart",
-        "paper"
+        "lottiefiles",
+        "paper",
+        "rive"
       ],
       "deep-reasoner": [
         "brave-search",

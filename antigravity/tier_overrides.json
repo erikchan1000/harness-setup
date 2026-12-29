@@ -1,0 +1,10 @@
+{
+  "tierOverrides": {
+    "flash": "Gemini Helium (High)",
+    "flash_lite": "Gemini Helium (Low)"
+  },
+  "swarmOverrides": {
+    "flash": "gemini-helium-high",
+    "flash_lite": "gemini-helium-low"
+  }
+}

@@ -8,78 +8,46 @@ explicitly overrides them.
 
 ## Be definitive, not defensive
 
-Write code that states what is true. Do not paper over uncertainty with
-silent fallbacks, "just in case" branches, or default values that mask bugs.
-Fallbacks are a code smell — each one is a tiny shrug that turns a loud
-failure into a quiet wrong answer.
+Write code that states what is true. Do not mask bugs with silent fallbacks,
+"just in case" branches, or defaults that turn loud failures into quiet wrong
+answers.
 
-### Specific patterns to avoid
+- **No silent `??` or default fallbacks** on values that should never be null —
+  especially `?? true` / `?? false` in validators, permission checks, or gates.
+  Model genuinely optional data as optional everywhere; otherwise let bugs
+  surface (`!`, an assertion, or a thrown `StateError`/`ArgumentError`).
+- **Exhaustive switches and narrow catches.** Make `switch`/`match` exhaustive
+  over enums and sealed unions and throw on unreachable branches instead of
+  swallowing unknown values in `default:`. Never use
+  `try { ... } catch (_) { return defaultValue; }` — catch only specific
+  recoverable failures and let the rest propagate.
+- **Single contract, no stale migration aliases.** Encode required-field checks
+  once in types, constructors, or validator factories rather than repeating
+  null/empty guards at every call site. Give every back-compat fallback alias a
+  TODO with its deletion trigger.
+- **Fail loudly in dev, gracefully in prod — only at the boundary.** HTTP,
+  message-consumer, and IPC boundaries translate bad input into errors;
+  interior code trusts those contracts.
+- **Document justified fallbacks.** Comment *why* a fallback is correct; if the
+  only reason is "in case", delete it.
 
-- **`?? defaultValue` on a value that should never be null.** If the value
-  is genuinely optional, model it as optional everywhere. If it is supposed
-  to be non-null and isn't, that's a bug — let it surface (`!`, an explicit
-  assertion, or a thrown `StateError`/`ArgumentError`). Do not coerce it
-  into a "reasonable" default that lets downstream code keep walking on
-  broken state.
-- **`?? true` / `?? false` to bypass missing inputs.** Especially around
-  validators, permission checks, and gating logic. A null check that
-  short-circuits to "valid / allowed / ok" is a security and correctness
-  hazard. If null is reachable, decide deliberately — usually "treat as
-  invalid" — and write that case explicitly.
-- **`default:` branches that swallow unknown enum values.** Make `switch`
-  statements exhaustive. For the unreachable branch, throw
-  `StateError('unexpected: $value')` rather than returning a benign default.
-  This catches new enum cases at runtime in dev/test instead of letting
-  them silently take the wrong path in prod.
-- **`try { ... } catch (_) { return defaultValue; }`** that hides every
-  error behind a fallback value. Catch specifically what you can recover
-  from; let the rest propagate.
-- **Optional chaining + fallback (`obj?.field ?? "Unknown"`) for fields
-  that should always be present.** Same as `??` — fix the upstream
-  contract, don't paper over it downstream.
-- **Truthy guards that re-implement the same defensive check at every
-  call site.** Once you've decided a field is required, encode that once
-  (e.g., in a validator factory, a constructor assertion, or the type
-  system) and call it. Don't sprinkle `if (x == null || x.isEmpty)` at
-  every use.
-- **Migration "fallback aliases" that outlive their migration.** Reading
-  both an old and a new field name during a migration is legitimate; the
-  fallback becomes a bug when the migration is "done" and the alias is
-  never deleted. When you add a back-compat fallback, also add a TODO
-  with a deletion trigger (e.g. "remove after DB migration 0042 ships").
+Before shipping, check every `??`, `?.`, `catch`, and `default:` in your diff:
+confirm the left-hand side is truly nullable, the catch handles a specific
+recoverable failure, or the default branch is genuinely reachable.
 
-### What to do instead
+## Design & Paper mocking
 
-- **Make the contract explicit.** If a field is required, make it
-  non-nullable in the type. If it's optional, treat null as a real value
-  with deliberate handling at every use site.
-- **Fail loudly in dev, gracefully in prod — but only at the boundary.**
-  Boundary code (HTTP handlers, message consumers, IPC) is the right place
-  to translate unexpected input into a 4xx/5xx or a user-visible error.
-  Interior code should assume the boundary has done its job and not
-  re-validate or fall back.
-- **Exhaustive `switch` over enums and sealed unions.** Use the language's
-  exhaustiveness checker (Dart's `final`-class / sealed, TypeScript's
-  `never`-assert in default, Rust's `match`). If exhaustiveness isn't
-  possible, throw on the unreachable branch instead of returning a
-  default.
-- **Centralize required-field checks.** A factory like `requiredText(msg)`
-  used by every required form field is better than copy-pasting
-  `(v == null || v.trim().isEmpty) ? msg : null` at every call site —
-  both because it's terser and because the null/empty contract is decided
-  in exactly one place.
-- **When you must add a fallback, document it.** Explain in a comment why
-  the fallback is the correct behavior, not just what it does. If you
-  can't articulate a reason beyond "in case", the fallback shouldn't
-  exist.
+Before creating or editing any UI mock in Paper (`create_artboard`, `write_jsx`),
+load the relevant design skills (`reputable-design-system`, `mobile-ui-refactor`,
+`mobile-native-feel`, plus `2d-character-object-craft` / `rive-2d-character-animation`
+for illustrated worlds) and inspect the project's existing Paper tokens,
+baselines, and real art assets. Project design systems and skills override
+Paper's generic defaults unconditionally (`paper-mcp-instructions` is tool
+mechanics only).
 
-### Quick check before shipping
-
-For each `??`, `?.`, `catch`, and `default:` in your diff, ask:
-- Is the left-hand side actually nullable at this point? If not, delete
-  the operator.
-- Is the catch handling a specific failure I know how to recover from? If
-  not, let it propagate.
-- Is the default branch reachable for any real input? If not, throw on it.
-
-If you can't answer yes confidently, the fallback is hiding a bug.
+- **Design real experiences, not flat wireframes.** Use full-bleed rendered
+  scenes, spatial depth, and real or style-locked assets (`paper-asset://`),
+  never crude geometric SVGs or nested card boxes around living scenes.
+- **Zero over-explaining.** Keep `<40` non-data words per touch screen with one
+  thumb-zone primary action — no ALL-CAPS eyebrows, helper essays, or legends
+  for self-evident glyphs.

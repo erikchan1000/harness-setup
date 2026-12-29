@@ -42,6 +42,9 @@
     "supermemory-docs_*": "deny",
     "cloudflare_*": "deny",
     "cbinsights_*": "deny",
+    "recraft_*": "deny",
+    "rive_*": "deny",
+    "lottiefiles_*": "deny",
     // Defined in ai-scribe's personal, gitignored opencode.json (moved there
     // 2026-10-06 from the tracked opencode.jsonc, which upstream stopped
     // tracking):
@@ -65,19 +68,10 @@
     }
   },
   "instructions": ["/Users/erikchan/.config/opencode/AGENTS.md"],
-  // Allow ONE level of subagent nesting (default is 1 = none). This exists
-  // solely so `harness-pipeline` can fan out to harness-impl/review/test/
-  // debug, keeping per-finding gate chatter out of the orchestrator's
-  // context. Depth accounting: orchestrator=0, pipeline runner=1, leaf
-  // roles=2. Every leaf harness-* agent keeps `permission.task: deny`, so
-  // depth 2 is self-limiting — nothing can spawn a third level even by
-  // accident. (Was `tools.task: false` until the 2026-08-22 migration off
-  // the deprecated `tools` field; `permission` is the supported form.)
-  //
-  // Do NOT raise this to 3+ without also capping fan-out: there is no
-  // concurrency limit in opencode, so nesting multiplies rather than adds
-  // (6 findings x 4 gates x N = runaway parallel opus sessions).
-  "subagent_depth": 2,
+  // Allow up to 3 levels of recursive subagent nesting (aligned with omp and
+  // Antigravity `task.maxRecursionDepth: 3`). Depth accounting: main=0 -> 1 ->
+  // 2 -> 3 (leaf).
+  "subagent_depth": 3,
   // Strength-based model routing ("fusion"): the primary `build` agent
   // orchestrates and delegates each task to the model best suited for it.
   // Specialist subagents (coder, deep-reasoner) keep their prompts in
@@ -104,6 +98,9 @@
         "supermemory-docs_*": "allow",
         "cloudflare_*": "allow",
         "cbinsights_*": "allow",
+        "recraft_*": "allow",
+        "rive_*": "allow",
+        "lottiefiles_*": "allow",
         "playwright_*": "allow",
         "chrome-devtools_*": "allow",
         "dart_*": "allow",
@@ -126,6 +123,9 @@
         "supermemory-docs_*": "allow",
         "cloudflare_*": "allow",
         "cbinsights_*": "allow",
+        "recraft_*": "allow",
+        "rive_*": "allow",
+        "lottiefiles_*": "allow",
         "playwright_*": "allow",
         "chrome-devtools_*": "allow",
         "dart_*": "allow",
@@ -155,7 +155,9 @@
         "mobbin_*": "allow",
         "playwright_*": "allow",
         "chrome-devtools_*": "allow",
-        "context7_*": "allow"
+        "context7_*": "allow",
+        "rive_*": "allow",
+        "lottiefiles_*": "allow"
       }
     },
     // Codebase search and navigation (role `smol`, Sonnet since 2026-11-24 —
@@ -175,7 +177,9 @@
         "paper_*": "allow",
         "dart_*": "allow",
         "chrome-devtools_*": "allow",
-        "context7_*": "allow"
+        "context7_*": "allow",
+        "rive_*": "allow",
+        "lottiefiles_*": "allow"
       }
     },
     // Deep-reasoning / debugging specialist; prompt in agent/deep-reasoner.md.
@@ -433,6 +437,30 @@
     "cbinsights": {
       "type": "remote",
       "url": "https://mcp.cbinsights.com"
+    },
+    // Graphic design & vector illustration: Recraft's official remote MCP
+    // (Streamable HTTP + OAuth 2.1 — no API key in this file). Generates
+    // editable SVGs, consistent style-locked 2D art, background removal, and
+    // upscaling. Spend-capable (consumes Recraft credits), so kept main-only.
+    // Docs: https://www.recraft.ai/docs/api-reference/mcp
+    "recraft": {
+      "type": "remote",
+      "url": "https://mcp.recraft.ai/mcp"
+    },
+    // Interactive 2D character rigging & animation: free, local, editor-less
+    // Rive MCP (ODU33104/rive-mcp). Builds/edits .riv files, slices & rigs
+    // character PNGs (`riv_rig_character`), imports SVGs & Lottie JSON,
+    // renders filmstrips/onion-skins for VLM critique, and runs iOS preflight.
+    "rive": {
+      "type": "local",
+      "command": ["npx", "-y", "rive-mcp-server"]
+    },
+    // Micro-interaction & celebration animations: LottieFiles search/retrieve
+    // MCP. Free, no API key required; pairs with lottie-ios or Rive's
+    // `riv_lottie_import`.
+    "lottiefiles": {
+      "type": "local",
+      "command": ["npx", "-y", "mcp-server-lottiefiles"]
     }
   },
   "plugin": ["opencode-claude-auth@latest", "opencode-surplus@0.3.0-beta.2"],

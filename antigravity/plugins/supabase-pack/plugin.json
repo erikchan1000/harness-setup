@@ -1,0 +1,7 @@
+{
+  "name": "supabase-pack",
+  "displayName": "Supabase & Postgres",
+  "version": "1.0.0",
+  "description": "Supabase MCP server plus Supabase and Postgres best-practices skills.",
+  "disabled": true
+}

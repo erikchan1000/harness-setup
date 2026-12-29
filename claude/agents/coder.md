@@ -5,7 +5,7 @@ name: coder
 description: |-
   Code implementation specialist. Use when the task is to write, edit, or refactor code from a clear spec — translating a plan into working changes across files. Best for concrete implementation work, not open-ended design or debugging of unknown root causes.
 model: claude-sonnet-5-5
-disallowedTools: mcp__brave-search, mcp__cbinsights, mcp__cloudflare, mcp__comfy-cloud, mcp__figma, mcp__google-sheets, mcp__linear, mcp__mobbin, mcp__playwright, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
+disallowedTools: mcp__brave-search, mcp__cbinsights, mcp__cloudflare, mcp__comfy-cloud, mcp__figma, mcp__google-sheets, mcp__linear, mcp__mobbin, mcp__playwright, mcp__recraft, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
 ---
 
 You are a focused code implementation specialist.

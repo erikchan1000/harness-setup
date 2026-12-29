@@ -70,6 +70,26 @@
     "cbinsights": {
       "type": "http",
       "url": "https://mcp.cbinsights.com"
+    },
+    "recraft": {
+      "type": "http",
+      "url": "https://mcp.recraft.ai/mcp"
+    },
+    "rive": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "rive-mcp-server"
+      ]
+    },
+    "lottiefiles": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-server-lottiefiles"
+      ]
     }
   }
 }

@@ -1,6 +1,6 @@
 ---
 name: skillsmp-discovery
-description: This skill should be used when the user asks to find, browse, compare, or install community skills from SkillsMP (skillsmp.com), or when a needed skill may already exist in a public marketplace.
+description: Search, compare, and install community skills from SkillsMP (skillsmp.com). Use when finding or installing public skills or checking if one exists.
 license: MIT
 ---
 

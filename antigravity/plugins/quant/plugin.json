@@ -1,0 +1,7 @@
+{
+  "name": "quant",
+  "displayName": "Quant Strategy Research",
+  "version": "1.0.0",
+  "description": "Quantitative trading strategy research, labeling, execution, and anti-overfitting validation skill.",
+  "disabled": true
+}

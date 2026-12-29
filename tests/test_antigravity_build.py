@@ -33,7 +33,7 @@ def test_generated_files_are_current():
 
 
 def test_no_orphaned_antigravity_agents():
-    expected = {p.name for p in (REPO / "agents").glob("*.md")}
+    expected = {p.name for p in (REPO / "agents").glob("*.md") if p.stem not in build.EXCLUDED_AGENTS}
     actual = {p.name for p in (AGY / "agents").glob("*.md")}
     assert actual == expected
 
@@ -63,35 +63,37 @@ def test_structured_agents_reference_their_schema_files():
         assert (REPO / "skills" / "create-harness" / "schemas" / f"{schema}.schema.json").is_file()
 
 
-def test_only_pipeline_has_orchestration_tools_and_no_edit_tools():
+def test_all_agents_have_orchestration_tools_and_pipeline_omits_edit_tools():
     docs = agent_docs()
     for name, fm in docs.items():
         tools = set(fm["tools"])
+        assert set(build.ORCHESTRATION_TOOLS) <= tools, name
         if name == "harness-pipeline":
-            assert set(build.ORCHESTRATION_TOOLS) <= tools
             assert not (tools & {"edit_file", "write_file"})
-        else:
-            assert not (tools & set(build.ORCHESTRATION_TOOLS)), name
 
 
 def test_read_only_agents_omit_edit_tools():
     docs = agent_docs()
-    for name in ("harness-research", "harness-debug", "harness-review", "hipaa-privacy-reviewer"):
+    for name in ("harness-research", "harness-debug", "harness-review"):
         tools = set(docs[name]["tools"])
         assert not (tools & {"edit_file", "write_file"}), name
     # harness-recovery writes revised prompt files to <scratch>/prompts/, never edits code.
     rec_tools = set(docs["harness-recovery"]["tools"])
     assert "write_file" in rec_tools and "edit_file" not in rec_tools
-    assert "search_web" not in set(docs["scribe-test-engineer"]["tools"])
+    # Every custom agent retains `search_web` so any agent can research industry solutions online.
+    for name, fm in docs.items():
+        assert "search_web" in set(fm["tools"]), name
     assert "pr-review" in docs["harness-review"].get("skills", [])
 
 
 def test_agents_md_under_24kb_limit_and_has_principles_and_routing():
     raw = (AGY / "AGENTS.md").read_text()
-    assert len(raw.encode("utf-8")) <= 24000
+    assert len(raw.encode("utf-8")) <= 14000
     assert "# Global engineering principles" in raw
     assert "# Strength-based model routing" in raw
     assert "invoke_subagent" in raw and "run_workflow" in raw
+    assert "pirated" not in raw.lower()
+    assert "permission walls" not in raw.lower()
     assert not re.search(r"claude-|opus|sonnet|haiku", raw, re.I)
 
 
@@ -108,14 +110,47 @@ def test_policy_matches_omp_policy_semantics():
     agy_pol = json.loads((AGY / "policy.json").read_text())
     omp_pol = json.loads((REPO / "omp" / "extension" / "policy.json").read_text())
     assert agy_pol["mcp"]["servers"] == omp_pol["mcp"]["servers"]
-    assert agy_pol["mcp"]["agents"] == omp_pol["mcp"]["agents"]
+    expected_agents = {
+        name: sorted(set(srvs) | set(build.ALWAYS_ALLOWED_MCP_SERVERS))
+        for name, srvs in omp_pol["mcp"]["agents"].items()
+        if name not in build.EXCLUDED_AGENTS
+    }
+    assert agy_pol["mcp"]["agents"] == expected_agents
     assert agy_pol["mcp"]["mainOnlyServers"] == list(build.MAIN_ONLY_MCP_SERVERS)
     assert agy_pol["spawn"] == omp_pol["spawn"]
-    assert "task" not in agy_pol
+    assert agy_pol["task"] == {
+        "maxRecursionDepth": 4,
+        "readOnlyAgents": list(build.READ_ONLY_AGENTS),
+        "readOnlySpawnTargets": list(build.READ_ONLY_SPAWN_TARGETS),
+    }
+    assert "maxConcurrency" not in agy_pol["task"]
     assert agy_pol["models"] == {
         "deny": ["carbon"],
+        "denySubagentModels": ["carbon", "hydrogen"],
+        "agentTiers": {
+            "coder": "flash",
+            "deep-reasoner": "inherit",
+            "harness-debug": "inherit",
+            "harness-impl": "flash",
+            "harness-pipeline": "flash",
+            "harness-prompt": "flash",
+            "harness-recovery": "inherit",
+            "harness-research": "inherit",
+            "harness-review": "inherit",
+            "harness-test": "inherit",
+        },
+        "tierOverrides": {
+            "flash": "Gemini Helium (High)",
+            "flash_lite": "Gemini Helium (Low)",
+        },
+        "swarmOverrides": {
+            "flash": "gemini-helium-high",
+            "flash_lite": "gemini-helium-low",
+        },
         "requireSwarmModel": "coordinator",
+        "denySwarmModels": ["carbon", "hydrogen"],
         "denyWorkflowTiers": ["pro"],
+        "denyWorkflowModels": ["carbon", "hydrogen"],
     }
 
 

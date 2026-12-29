@@ -12,41 +12,45 @@
       "figma",
       "google-sheets",
       "linear",
+      "lottiefiles",
       "mobbin",
       "paper",
       "playwright",
+      "recraft",
+      "rive",
       "stripe",
       "supermemory-docs",
       "telnyx"
     ],
     "agents": {
       "coder": [
+        "brave-search",
         "chrome-devtools",
         "codegraph",
         "context7",
         "dart",
-        "paper"
+        "lottiefiles",
+        "paper",
+        "rive"
       ],
       "deep-reasoner": [
         "brave-search",
         "codegraph",
+        "context7",
         "dart",
         "linear",
         "paper"
-      ],
-      "ehr-fhir-sync-architect": [
-        "brave-search",
-        "codegraph",
-        "context7"
       ],
       "harness-debug": [
         "brave-search",
         "chrome-devtools",
         "codegraph",
+        "context7",
         "dart",
         "playwright"
       ],
       "harness-impl": [
+        "brave-search",
         "codegraph",
         "context7",
         "dart",
@@ -54,6 +58,8 @@
         "playwright"
       ],
       "harness-pipeline": [
+        "brave-search",
+        "context7",
         "paper"
       ],
       "harness-prompt": [
@@ -63,35 +69,40 @@
         "linear",
         "paper"
       ],
-      "harness-recovery": [],
+      "harness-recovery": [
+        "brave-search",
+        "context7"
+      ],
       "harness-research": [
         "brave-search",
         "codegraph",
+        "context7",
         "linear",
         "mobbin",
         "paper"
       ],
       "harness-review": [
+        "brave-search",
+        "context7",
         "dart",
         "playwright"
       ],
       "harness-test": [
-        "codegraph",
-        "dart"
-      ],
-      "hipaa-privacy-reviewer": [
-        "codegraph"
-      ],
-      "home-health-scribe-architect": [
         "brave-search",
         "codegraph",
-        "context7"
-      ],
-      "scribe-test-engineer": [
-        "codegraph",
+        "context7",
         "dart"
       ]
-    }
+    },
+    "mainOnlyServers": [
+      "cbinsights",
+      "cloudflare",
+      "figma",
+      "google-sheets",
+      "recraft",
+      "stripe",
+      "telnyx"
+    ]
   },
   "spawn": {
     "harness-debug": [
@@ -105,16 +116,57 @@
     ]
   },
   "task": {
-    "maxRecursionDepth": 3,
-    "maxConcurrency": 8
+    "maxRecursionDepth": 4,
+    "readOnlyAgents": [
+      "harness-debug",
+      "harness-research",
+      "harness-review"
+    ],
+    "readOnlySpawnTargets": [
+      "research",
+      "harness-research",
+      "harness-review"
+    ]
   },
   "models": {
     "deny": [
       "carbon"
     ],
-    "requireSwarmModel": true,
+    "denySubagentModels": [
+      "carbon",
+      "hydrogen"
+    ],
+    "agentTiers": {
+      "coder": "flash",
+      "deep-reasoner": "inherit",
+      "harness-debug": "inherit",
+      "harness-impl": "flash",
+      "harness-pipeline": "flash",
+      "harness-prompt": "flash",
+      "harness-recovery": "inherit",
+      "harness-research": "inherit",
+      "harness-review": "inherit",
+      "harness-test": "inherit"
+    },
+    "tierOverrides": {
+      "flash": "Gemini Helium (High)",
+      "flash_lite": "Gemini Helium (Low)"
+    },
+    "swarmOverrides": {
+      "flash": "gemini-helium-high",
+      "flash_lite": "gemini-helium-low"
+    },
+    "requireSwarmModel": "coordinator",
+    "denySwarmModels": [
+      "carbon",
+      "hydrogen"
+    ],
     "denyWorkflowTiers": [
       "pro"
+    ],
+    "denyWorkflowModels": [
+      "carbon",
+      "hydrogen"
     ]
   }
 }

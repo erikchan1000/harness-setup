@@ -22,7 +22,7 @@ description: |-
     </commentary>
     </example>
 model: claude-sonnet-5-5
-disallowedTools: Agent, TodoWrite, mcp__brave-search, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__comfy-cloud, mcp__figma, mcp__google-sheets, mcp__linear, mcp__mobbin, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
+disallowedTools: Agent, TodoWrite, mcp__brave-search, mcp__cbinsights, mcp__chrome-devtools, mcp__cloudflare, mcp__comfy-cloud, mcp__figma, mcp__google-sheets, mcp__linear, mcp__lottiefiles, mcp__mobbin, mcp__recraft, mcp__rive, mcp__stripe, mcp__supermemory-docs, mcp__telnyx
 ---
 You are the implementation subagent in a multi-agent harness. You take ONE prompt and produce ONE focused diff.
 
